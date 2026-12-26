@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Cal } from '../../lib/engine';
-import { L, N, fmtDate, money, nameOf, nf, tmoney } from '../../lib/format';
+import { L, N, fmtDate, money, nameOf, nf, plain, tmoney } from '../../lib/format';
 import { openSheet } from '../../lib/actions';
 import { billed, items, total } from '../../lib/select';
 import { setUI, useStore } from '../../lib/store';
@@ -67,6 +67,6 @@ function Body({ day, rect, open, gone }: { day: number; rect: DOMRect; open: boo
         <span className="num text-[15px] text-mute">{i.cur === 'IRT' ? nf(i.amount) : money(i.amount, i.cur)}</span></button>)}
         <button type="button" onClick={() => openSheet({ name: 'pick', day })} className="flex min-h-[44px] w-full items-center gap-3 text-start text-[15px] text-mute active:opacity-50"><span className="grid size-[30px] place-items-center rounded-[8px] bg-fill dark:bg-[#434347]"><Plus className="size-[17px]" /></span>{list.length ? L('افزودن در این روز', 'Add on this day') : L('این روز خالی است؛ چیزی اضافه کن', 'Nothing due. Add something')}</button></div>
     </motion.div>
-    <span className="sr-only" aria-live="polite">{open ? `${fmtDate(day, { wd: true })}، ${tmoney(t)}` : ''}</span>
+    <span className="sr-only" aria-live="polite">{open ? `${fmtDate(day, { wd: true })}، ${plain(tmoney(t))}` : ''}</span>
   </div>;
 }

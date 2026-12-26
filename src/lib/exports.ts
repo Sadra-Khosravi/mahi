@@ -1,7 +1,7 @@
 /* Files that leave the app: calendar, spreadsheet, backup, and the month as a picture or text. */
 import { CAT_BY_ID } from './catalog';
 import { d2j, pad, toISO } from './engine';
-import { L, N, catName, cycleName, fmtDate, isFa, mName, money, monthlyOf, nameOf, nf, payOf, tmoney, toman, TOM } from './format';
+import { L, N, catName, cycleName, fmtDate, isFa, mName, money, monthlyOf, nameOf, nf, payOf, plain, tmoney, toman, TOM } from './format';
 import { MARK, inkOn, logoOf, logoSVG } from './marks';
 import { billed, items, live, monthRange, nextOf, statusOf, total } from './select';
 import { S, dataOf } from './store';
@@ -18,7 +18,7 @@ export function buildICS() {
     for (const r of i.s.remind) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(nameOf(i.s)), `TRIGGER:-P${r}D`, 'END:VALARM');
     out.push('END:VEVENT');
   }
-  return [...out, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return [...out, 'END:VCALENDAR'].map(plain).map(fold).join('\r\n') + '\r\n';
 }
 export function buildCSV() {
   // A leading = + - @ would run as a formula in a spreadsheet, so those cells get a quote mark first.
@@ -29,7 +29,7 @@ export function buildCSV() {
 }
 export const buildJSON = () => JSON.stringify({ app: 'mahi', ...dataOf(S()) }, null, 2);
 
-export const cardText = () => { const l = billed(items(...monthRange())), c = L('، ', ', '); return [`${L('اشتراک‌های', 'Subscriptions in')} ${mName(S().m)} ${N(S().y)}: ${tmoney(total(l))}`, ...l.map(i => '• ' + [nameOf(i.s), fmtDate(i.d), money(i.amount, i.cur)].join(c)), L('با ماهی', 'Made with Mahi')].join('\n'); };
+export const cardText = () => { const l = billed(items(...monthRange())), c = L('، ', ', '); return [`${L('اشتراک‌های', 'Subscriptions in')} ${mName(S().m)} ${N(S().y)}: ${tmoney(total(l))}`, ...l.map(i => '• ' + [nameOf(i.s), fmtDate(i.d), money(i.amount, i.cur)].join(c)), L('با ماهی', 'Made with Mahi')].map(plain).join('\n'); };
 
 const picture = (svg: string | null) => svg ? new Promise<HTMLImageElement | null>(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg); }) : Promise.resolve(null);
 

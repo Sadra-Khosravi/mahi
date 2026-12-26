@@ -1,15 +1,15 @@
 /* The month (or week) on a sheet of paper with rings on top. */
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, Check, Filter, List, RefreshCw, RotateCcw, Rows3, Share } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, Check, Filter, Grid3x3, List, RefreshCw, RotateCcw, Rows3, Share } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { cn } from '../../lib/cn';
 import { Cal, dow, fromISO } from '../../lib/engine';
-import { DAYS, DAYS1, L, N, catName, curName, fmtDate, isFa, mName, nameOf, startOfWeek, tmoney, weekStart } from '../../lib/format';
+import { DAYS, DAYS1, L, N, catName, curName, fmtDate, isFa, mName, nameOf, plain, startOfWeek, tmoney, weekStart } from '../../lib/format';
 import { goTo, onFlip, openSheet, setCal, step } from '../../lib/actions';
 import { haptic } from '../../lib/platform';
-import { byDay, filterOn, isThisMonth, items, monthRange, settled, shown, total, billed } from '../../lib/select';
+import { byDay, filterOn, isThisMonth, items, monthRange, nowParts, settled, shown, total, billed, yearRange } from '../../lib/select';
 import { S, setSettings, setUI, useStore } from '../../lib/store';
 import type { Item } from '../../lib/types';
 import { Tile, comma } from './kit';
@@ -31,8 +31,8 @@ export function MonthPaper({ y, m, live = true }: { y: number; m: number; live?:
     <div className="grid grid-cols-7" style={{ '--rh': 212 / weeks + 'px' } as React.CSSProperties}>{Array.from({ length: weeks * 7 }, (_, k) => {
       const d = start + k, n = N(Cal.parts(d, st.set.cal).d), l = by.get(d); if (d < a || d > b) return <span key={d} className="day out" aria-hidden>{n}</span>;
       const open = live && st.bubble?.day === d, trial = l?.some(i => i.s.trialEnd && fromISO(i.s.trialEnd) === d);
-      return <button key={d} type="button" data-day={d} aria-current={d === st.today ? 'date' : undefined} className={cn('day', d === st.today && 'now')}
-        aria-label={fmtDate(d, { wd: true }) + (l ? ': ' + l.map(i => nameOf(i.s)).join(comma()) + comma() + tmoney(total(billed(l))) + (l.every(settled) ? L('، پرداخت‌شده', ', paid') : l.some(i => i.st === 'late') ? L('، عقب‌افتاده', ', overdue') : trial ? L('، پایان دورهٔ رایگان', ', trial ends') : '') : '')}
+      return <button key={d} type="button" data-day={d} aria-current={d === st.today ? 'date' : undefined} className={cn('day', d === st.today && 'now')} style={{ '--i': k } as React.CSSProperties}
+        aria-label={fmtDate(d, { wd: true }) + (l ? ': ' + l.map(i => nameOf(i.s)).join(comma()) + comma() + plain(tmoney(total(billed(l)))) + (l.every(settled) ? L('، پرداخت‌شده', ', paid') : l.some(i => i.st === 'late') ? L('، عقب‌افتاده', ', overdue') : trial ? L('، پایان دورهٔ رایگان', ', trial ends') : '') : '')}
         onClick={e => { haptic('tick'); setUI({ bubble: { day: d, rect: e.currentTarget.getBoundingClientRect() } }); }}>
         {l ? <motion.span className="block" initial={false} animate={{ scale: open ? .3 : 1, opacity: open ? 0 : 1 }} transition={{ duration: .2 }}><Fan l={l} n={n} /></motion.span> : <span className="n num">{n}</span>}</button>; })}</div></>;
 }
@@ -44,6 +44,19 @@ function WeekPaper() {
       <span data-c className={cn('num grid size-[28px] shrink-0 place-items-center rounded-full text-[14px] font-semibold', d === st.today && 'bg-key text-onkey')}>{N(Cal.parts(d, st.set.cal).d)}</span><span className="flex-1 text-[14px] text-mute">{DAYS[st.set.lang][dow(d)]}</span>
       <span className="flex -space-x-1.5 rtl:space-x-reverse">{l.slice(0, 5).map(i => <Tile key={i.s.id} s={i.s} size={25} className={cn('ring-2 ring-card', settled(i) && 'opacity-45')} />)}</span></button>; })}</div>
     <p className="mt-0.5 border-t border-line pt-1.5 text-center text-[13px] text-mute">{L('جمع هفته: ', 'Week total: ')}{tmoney(t)}</p></>;
+}
+
+/* Twelve small months. A dot is a day; an orange one still has something to pay. */
+function MiniMonth({ y, m, by }: { y: number; m: number; by: Map<number, Item[]> }) {
+  const st = useStore(), [a, b] = monthRange(y, m), lead = a - startOfWeek(a), now = nowParts(), here = now.y === y && now.m === m, fa = isFa(), STEP = 8.6, l = billed(Array.from({ length: b - a + 1 }, (_, k) => by.get(a + k) ?? []).flat());
+  return <button type="button" data-month={m} onClick={() => { haptic('tick'); setUI({ m, week: here ? st.today : a, bubble: null }); setSettings({ mode: 'month' }); }} aria-label={`${mName(m)}: ` + (l.length ? L(`${N(l.length)} تمدید، `, `${l.length} renewals, `) + plain(tmoney(total(l))) : L('خالی', 'empty'))} className="press flex min-w-0 flex-col items-center rounded-[14px] pt-1">
+    <span className={cn('mb-[3px] rounded-full px-2 text-[12.500px] leading-[19px]', here ? 'bg-key font-semibold text-onkey' : 'font-medium')}>{mName(m)}</span>
+    <svg viewBox={`0 0 ${7 * STEP} ${6 * STEP}`} className="w-[62px]" aria-hidden>{Array.from({ length: b - a + 1 }, (_, k) => { const d = a + k, c = (lead + k) % 7, r = Math.floor((lead + k) / 7), on = by.get(d), done = on?.every(settled); return <circle key={k} cx={((fa ? 6 - c : c) + .5) * STEP} cy={(r + .5) * STEP} r={on ? 3.3 : d === st.today ? 2.6 : 1.7} fill={on ? done ? 'var(--mute)' : '#f2552c' : d === st.today ? 'var(--ink)' : 'var(--faint)'} />; })}</svg></button>;
+}
+function YearPaper() {
+  const { y, set } = useStore(), [a, b] = yearRange(), by = byDay(items(a, b, shown())), c = set.cal === 'j' ? 'g' : 'j', p = Cal.parts(a, c).y, q = Cal.parts(b, c).y;
+  return <><Head title={<span className="num">{N(y)}</span>} other={p === q ? N(p) : N(p) + L(' تا ', ' to ') + N(q)} away={y !== nowParts().y} />
+    <div className="grid grid-cols-3 gap-y-1.5">{Array.from({ length: 12 }, (_, k) => <MiniMonth key={k} y={y} m={k + 1} by={by} />)}</div></>;
 }
 
 /** The same days in the other calendar: "دسامبر تا ژانویهٔ ۲۰۲۷" under a Jalali month, "آذر تا دی ۱۴۰۵" under a Gregorian one. */
@@ -64,7 +77,7 @@ function ViewMenu({ children }: { children: React.ReactNode }) {
   const pick = (on: boolean, label: string, icon: React.ReactNode, run: () => void) => <D.Item key={label} onSelect={run}><span className="w-4">{on && <Check className="size-4" strokeWidth={3} />}</span><span className="flex-1">{label}</span><span className="text-mute [&>svg]:size-[19px]">{icon}</span></D.Item>;
   const cats = [...new Set(subs.map(s => s.cat))], curs = [...new Set(subs.map(s => s.cur))];
   return <D.Root dir={dir}><D.Trigger asChild>{children}</D.Trigger><D.Portal><D.Content className="menu scroller max-h-[70vh]" align="start" sideOffset={4}>
-    {pick(set.mode === 'month', L('ماه', 'Month'), <CalendarDays />, () => setSettings({ mode: 'month' }))}{pick(set.mode === 'week', L('هفته', 'Week'), <CalendarRange />, () => { const [a, b] = monthRange(); if (S().week < a || S().week > b) setUI({ week: a }); setSettings({ mode: 'week' }); })}{pick(set.mode === 'list', L('فهرست', 'List'), <List />, () => setSettings({ mode: 'list' }))}
+    {pick(set.mode === 'month', L('ماه', 'Month'), <CalendarDays />, () => setSettings({ mode: 'month' }))}{pick(set.mode === 'week', L('هفته', 'Week'), <CalendarRange />, () => { const [a, b] = monthRange(); if (S().week < a || S().week > b) setUI({ week: a }); setSettings({ mode: 'week' }); })}{pick(set.mode === 'year', L('سال', 'Year'), <Grid3x3 />, () => setSettings({ mode: 'year' }))}{pick(set.mode === 'list', L('فهرست', 'List'), <List />, () => setSettings({ mode: 'list' }))}
     <D.Separator />
     {pick(set.cal === 'j', L('تقویم شمسی', 'Jalali calendar'), 'ش', () => setCal('j'))}{pick(set.cal === 'g', L('تقویم میلادی', 'Gregorian calendar'), 'G', () => setCal('g'))}
     <D.Separator />
@@ -78,9 +91,12 @@ function ViewMenu({ children }: { children: React.ReactNode }) {
   </D.Content></D.Portal></D.Root>;
 }
 
+let first = true;
 export function Paper() {
-  const { y, m, set } = useStore(), pad = useRef<HTMLDivElement>(null), paper = useRef<HTMLDivElement>(null), turner = useMemo(() => pageTurner(pad, paper), []);
+  const { y, m, set } = useStore(), year = set.mode === 'year', col = ((m - 1) % 3 + .5) / 3 * 100, row = 15 + (Math.floor((m - 1) / 3) + .5) / 4 * 85, pad = useRef<HTMLDivElement>(null), paper = useRef<HTMLDivElement>(null), turner = useMemo(() => pageTurner(pad, paper), []);
   useEffect(() => { onFlip(turner.flip); return () => { turner.stop(); onFlip(null); }; }, [turner]);
+  /* The first time Mahi opens, the tiles are dealt onto the page. */
+  const [deal, dealt] = useState(first); useEffect(() => { first = false; const t = setTimeout(() => dealt(false), 1700); return () => clearTimeout(t); }, []);
   /* Pulling the page sideways turns it under the finger. */
   const drag = useRef<{ x: number; y: number; t: Turning | null; fwd: boolean; id: number; at: number } | null>(null), WIDTH = 230;
   const down = (e: React.PointerEvent) => { if (e.button === 0 && !(e.target as Element).closest(e.pointerType === 'mouse' ? '.menu, [aria-haspopup=menu]' : '.menu')) drag.current = { x: e.clientX, y: e.clientY, t: null, fwd: true, id: e.pointerId, at: 0 }; };
@@ -88,14 +104,16 @@ export function Paper() {
     const g = drag.current; if (!g || g.id !== e.pointerId) return; if (!e.buttons && !g.t) { drag.current = null; return; } const dx = e.clientX - g.x, ahead = dx * (isFa() ? 1 : -1);
     if (!g.t) {
       if (Math.abs(dx) < 11 || Math.abs(dx) < Math.abs(e.clientY - g.y) * 1.3) return; pad.current!.setPointerCapture(e.pointerId); g.fwd = ahead > 0;
-      const was = { y: S().y, m: S().m, week: S().week }, wk = S().set.mode === 'week', to = wk ? null : Cal.add(was.y, was.m, g.fwd ? 1 : -1), w = was.week + (g.fwd ? 7 : -7), wp = Cal.parts(startOfWeek(w) + 3, S().set.cal);
+      const was = { y: S().y, m: S().m, week: S().week }, wk = S().set.mode === 'week', to = wk ? null : S().set.mode === 'year' ? { y: was.y + (g.fwd ? 1 : -1), m: was.m } : Cal.add(was.y, was.m, g.fwd ? 1 : -1), w = was.week + (g.fwd ? 7 : -7), wp = Cal.parts(startOfWeek(w) + 3, S().set.cal);
       const next = to ? { y: to.y, m: to.m, week: (([a, b]) => S().today >= a && S().today <= b ? S().today : a)(monthRange(to.y, to.m)) } : { week: w, y: wp.y, m: wp.m };
       g.t = turner.start(g.fwd, () => flushSync(() => setUI({ ...next, bubble: null })), () => flushSync(() => setUI(was))); if (!g.t) { drag.current = null; return; }
     }
     const p = Math.max(0, Math.min(.97, (g.fwd ? ahead : -ahead) / WIDTH)); g.at = p; g.t.pose(p);
   };
   const up = () => { const g = drag.current; drag.current = null; if (g?.t) { const ok = g.at > .3; if (ok) haptic('tick'); g.t.settle(ok); } };
-  return <div ref={pad} className="pad select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={e => { if (pad.current?.querySelector('.curl')) e.stopPropagation(); }}>
+  return <div ref={pad} className={cn('pad select-none', deal && 'deal')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={e => { if (pad.current?.querySelector('.curl')) e.stopPropagation(); }}>
     <div className="stack" aria-hidden /><div className="rings" aria-hidden>{Array.from({ length: 12 }, (_, k) => <Ring key={k} />)}</div>
-    <div ref={paper} className="paper min-h-[322px]">{set.mode === 'week' ? <WeekPaper /> : <MonthPaper y={y} m={m} />}</div></div>;
+    <div ref={paper} className={cn('paper', year ? 'min-h-[442px]' : 'min-h-[322px]')}>
+      {/* A month grows out of its place on the year, and goes back into it. */}
+      <AnimatePresence initial={false}><motion.div key={year ? 'year' : 'near'} initial={year ? { scale: 2.7, opacity: 0 } : { scale: .26, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={year ? { scale: 2.7, opacity: 0 } : { scale: .26, opacity: 0 }} transition={{ scale: { type: 'spring', stiffness: 260, damping: 30 }, opacity: { duration: .22 } }} style={{ transformOrigin: `${isFa() ? 100 - col : col}% ${row}%` }} className={cn(year && 'absolute inset-x-[15px] top-[25px]')}>{year ? <YearPaper /> : set.mode === 'week' ? <WeekPaper /> : <MonthPaper y={y} m={m} />}</motion.div></AnimatePresence></div></div>;
 }

@@ -24,6 +24,8 @@ export type Draft = Sub & { plan: number; trial: boolean; anchorWas?: string; lo
 
 export interface UI {
   tab: Tab; y: number; m: number; week: number; f: Filters; sheets: Sheet[]; bubble: { day: number; rect: DOMRect } | null; hero: 'left' | 'paid' | 'total';
+  /** the month being told as a story, and the circle it grew out of */
+  story: { y: number; m: number; x: number; y0: number } | null;
 }
 export interface Store extends Data, UI { today: number; storageOK: boolean }
 
@@ -50,7 +52,7 @@ export function cleanSub(r: any): Sub | null {
     remind: arr(r.remind).filter(n => [1, 3, 7].includes(n)), created: iso(r.created) || toISO(todayJDN()), lastUsed: iso(r.lastUsed), cancelledAt: iso(r.cancelledAt),
     pauses: arr(r.pauses).filter(p => isISO(p?.from)).map(p => ({ from: p.from, to: iso(p.to) })),
     history: arr(r.history).filter(h => isISO(h?.date)).map(h => ({ date: h.date, old: posNum(h.old), new: posNum(h.new), cur: cur(h.cur), oldCur: cur(h.oldCur || h.cur) })),
-    paid, skipped: arr(r.skipped).filter(isISO)
+    paid, skipped: arr(r.skipped).filter(isISO), share: Math.max(1, Math.min(20, Math.round(posNum(r.share)) || 1))
   };
 }
 export function cleanData(raw: any): Data {
@@ -61,7 +63,7 @@ export function cleanData(raw: any): Data {
       lang: one(s.lang, ['fa', 'en'], 'fa'), cal: one(s.cal, ['j', 'g'], 'j'), theme: one(s.theme, ['auto', 'light', 'dark'], 'auto'),
       usd: posNum(s.usd) || DEFAULTS.usd, eur: posNum(s.eur) || DEFAULTS.eur, rateAt: isISO(s.rateAt) ? s.rateAt : DEFAULTS.rateAt, budget: posNum(s.budget),
       scope: one(s.scope, ['subs', 'all'], 'subs'), onboarded: !!s.onboarded, demo: !!s.demo, upSort: one(s.upSort, ['date', 'price'], 'date'),
-      listSort: one(s.listSort, ['date', 'price', 'name'], 'date'), notify: !!s.notify, mode: one(s.mode, ['month', 'week', 'list'], 'month'),
+      listSort: one(s.listSort, ['date', 'price', 'name'], 'date'), notify: !!s.notify, mode: one(s.mode, ['month', 'week', 'year', 'list'], 'month'),
       seen: arr(s.seen).map(String).slice(-300), notified: arr(s.notified).map(String).slice(-300)
     }
   };
@@ -82,7 +84,7 @@ export function demoSubs(today: number, usd = DEFAULTS.usd, en = false): Sub[] {
     mk('filimo', 0, 4), mk('icloud', 1, 6, { base: 'g' }), mk('shatel', 0, 9),
     mk('spotify', 1, 12, { lastUsed: ago(0) }), mk('chatgpt', 1, 14, { lastUsed: ago(1) }),
     mk('snappplus', 0, 17), mk('telegram', 0, 17), mk('taaghche', 0, 17, { lastUsed: ago(83) }),
-    mk('netflix', 1, 20, { history: [{ date: ago(24), old: 17.99, new: 19.99, cur: 'USD', oldCur: 'USD' }] }),
+    mk('netflix', 1, 20, { share: 2, history: [{ date: ago(24), old: 17.99, new: 19.99, cur: 'USD', oldCur: 'USD' }] }),
     mk('loan', 0, 22, { auto: false, pay: en ? 'Bank Melli' : 'بانک ملی', last4: '2290', lastUsed: null }),
     mk('digiplus', 0, 25), mk('notion', 0, 27, { lastUsed: ago(71) }),
     mk('gym', 1, 28, { auto: false }), mk('gapgpt', 1, 15, { pauses: [{ from: ago(34), to: null }] }),
@@ -109,7 +111,7 @@ function initial(): Store {
     data.set = { ...data.set, onboarded: true, lang: en ? 'en' : 'fa', cal: en ? 'g' : 'j', theme: q.get('theme') === 'dark' ? 'dark' : 'light' };
   }
   const p = Cal.parts(today, data.set.cal);
-  return { ...data, today, storageOK, tab: 'cal', y: p.y, m: p.m, week: today, f: { cat: null, cur: null, pay: null, status: null }, sheets: [], bubble: null, hero: 'left' };
+  return { ...data, today, storageOK, tab: 'cal', y: p.y, m: p.m, week: today, f: { cat: null, cur: null, pay: null, status: null }, sheets: [], bubble: null, hero: 'left', story: null };
 }
 
 export const useStore = create<Store>()(initial);

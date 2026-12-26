@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { CAT_BY_ID } from './catalog';
 import { Cal, STEP, fromISO, occurrences, priceAt, toISO, todayJDN } from './engine';
 import { buildCSV, buildICS, buildJSON } from './exports';
-import { L, N, latin, monthlyOf, nameOf, startOfWeek, tmoney, toman } from './format';
-import { clearPhone, haptic, pushDue, saveFile } from './platform';
+import { L, N, latin, mine, money, monthlyOf, myPrice, nameOf, plain, startOfWeek, tmoney, toman } from './format';
+import { clearPhone, haptic, pushDue, saveFile, sendText } from './platform';
 import { isThisMonth, item, items, live, nextOf, settled } from './select';
 import { DEFAULTS, S, change, cleanData, cleanSub, demoSubs, save, setSettings, setUI, uid, useStore, type Draft, type Sheet } from './store';
 import type { Base, Settings, Sub } from './types';
@@ -28,7 +28,7 @@ export const closeSheets = () => {
 /** The back button of a phone: one step out of whatever is open. Returns false when there is nothing left to close. */
 export function goBack(): boolean {
   const s = S();
-  if (s.bubble) setUI({ bubble: null }); else if (s.sheets.length > 1) backSheet(); else if (s.sheets.length) closeSheets(); else if (s.tab !== 'cal') setUI({ tab: 'cal' }); else return false;
+  if (s.story) setUI({ story: null }); else if (s.bubble) setUI({ bubble: null }); else if (s.sheets.length > 1) backSheet(); else if (s.sheets.length) closeSheets(); else if (s.tab !== 'cal') setUI({ tab: 'cal' }); else return false;
   return true;
 }
 
@@ -53,6 +53,11 @@ export const resume = (id: string) => { haptic(); edit(id, s => {
 export const cancel = (id: string) => { const s = S().subs.find(x => x.id === id)!; haptic(); edit(id, x => { x.cancelledAt = today(); x.pauses = x.pauses.filter(p => p.to || p.from !== today()); }, L(`${s.fa} لغو شد؛ سالی ${tmoney(monthlyOf(s) * 12)} ماند`, `${s.en} cancelled. That’s ${tmoney(monthlyOf(s) * 12)} a year.`)); };
 export const remove = (id: string) => { const s = S().subs.find(x => x.id === id)!; haptic(); setUI({ sheets: S().sheets.filter(x => !(x.name === 'sub' && x.id === id)) }); act(l => l.filter(x => x.id !== id), L(`${s.fa} حذف شد`, `${s.en} deleted`)); };
 export const logPrice = (id: string, v: number) => edit(id, s => { s.history.push({ date: today(), old: s.amount, new: v, cur: s.cur, oldCur: s.cur }); s.amount = v; }, L('قیمت تازه ثبت شد', 'New price logged'));
+/** Asks the others for their part of a shared price: the share sheet of a phone, or a copied message. */
+export async function askShare(id: string) {
+  const s = S().subs.find(x => x.id === id); if (!s) return; const part = money(myPrice(s), s.cur) + (s.cur === 'IRT' ? '' : L('، حدود ', ', about ') + tmoney(toman(myPrice(s), s.cur)));
+  const how = await sendText(plain(L(`سلام! سهم تو از ${s.fa}: ${part}`, `Hi! Your share of ${s.en} is ${part}`))); if (how) say(how === 'copied' ? L('پیام کپی شد؛ برایشان بفرست', 'Message copied. Send it to them') : L('فرستاده شد', 'Sent')); else say(L('پیام فرستاده نشد', 'The message wasn’t sent'));
+}
 export const pauseMany = (ids: string[]) => act(l => { for (const s of l) if (ids.includes(s.id)) s.pauses.push({ from: today(), to: null }); }, L(`${N(ids.length)} اشتراک متوقف شد`, `${ids.length} paused`));
 
 /* ── Adding and editing ── */
@@ -60,7 +65,7 @@ export function newDraft(svc: string | null, day?: number): Draft {
   const c = svc ? CAT_BY_ID[svc] : undefined, i = c && c.plans.length > 1 && c.plans[1].cycle === 'm' ? 1 : 0, p = c?.plans[i];
   const last = S().set.demo ? undefined : S().subs.filter(s => !c || (s.cur === 'IRT') === (c.cur === 'IRT')).at(-1) || S().subs.at(-1);
   return { id: '', svc: c ? svc : null, fa: c?.fa || '', en: c?.en || '', color: c?.color || '#0068b3', glyph: '', amount: p?.price || 0, cur: c?.cur || 'IRT', cycle: p?.cycle || 'm', every: 30, anchor: toISO(day ?? S().today + 30), base: c && c.cur !== 'IRT' ? 'g' : 'j',
-    pay: last?.pay || '', last4: last?.last4 || '', cat: c?.cat || 'other', notes: '', auto: c?.cat !== 'home', trialEnd: null, remind: [3], pauses: [], history: [], paid: {}, skipped: [], created: today(), lastUsed: null, cancelledAt: null, plan: i, trial: false, log: true };
+    pay: last?.pay || '', last4: last?.last4 || '', cat: c?.cat || 'other', notes: '', auto: c?.cat !== 'home', trialEnd: null, remind: [3], share: 1, pauses: [], history: [], paid: {}, skipped: [], created: today(), lastUsed: null, cancelledAt: null, plan: i, trial: false, log: true };
 }
 export function editDraft(id: string): Draft {
   const s = S().subs.find(x => x.id === id)!, trial = !!s.trialEnd && fromISO(s.trialEnd) >= S().today, n = nextOf(s), next = n != null && !trial ? toISO(n) : undefined;
@@ -74,7 +79,7 @@ export function rewind(rec: Sub, old: Sub, now: number, worth: (a: number, c: Su
     if (rec.cycle in STEP) { const t = Cal.add(p.y, p.m, -k * STEP[rec.cycle]); if (p.d > Cal.len(rec.base, t.y, t.m)) continue; a = Cal.jdn(rec.base, t.y, t.m, p.d); } else a = next - k * (rec.cycle === 'w' ? 7 : rec.every);
     if (a < from - 15) break; rec.anchor = toISO(a);
   }
-  if (!rec.auto) for (const d of occurrences(rec, fromISO(rec.anchor), now - 1)) { const v = priceAt(rec, d); rec.paid[toISO(d)] ||= { a: v.amount, c: v.cur, t: worth(v.amount, v.cur) }; }
+  if (!rec.auto) for (const d of occurrences(rec, fromISO(rec.anchor), now - 1)) { const v = priceAt(rec, d), a = mine(v.amount, v.cur, rec.share); rec.paid[toISO(d)] ||= { a, c: v.cur, t: worth(a, v.cur) }; }
 }
 export type DraftError = { field: 'name' | 'amount'; msg: string };
 export function saveDraft(D: Draft): DraftError | null {
@@ -101,13 +106,15 @@ const turn = (forward: boolean, p: Partial<ReturnType<typeof S>>) => { haptic('t
 export function step(n: 1 | -1) {
   const s = S();
   if (s.set.mode === 'week') { const w = s.week + 7 * n, p = Cal.parts(startOfWeek(w) + 3, s.set.cal); return turn(n > 0, { week: w, y: p.y, m: p.m }); }
-  const t = Cal.add(s.y, s.m, n); if (t.y < 1200 || t.y > (s.set.cal === 'j' ? 1600 : 2250)) return;
+  const t = s.set.mode === 'year' ? { y: s.y + n, m: s.m } : Cal.add(s.y, s.m, n); if (t.y < 1200 || t.y > (s.set.cal === 'j' ? 1600 : 2250)) return;
   const [a, b] = Cal.range(s.set.cal, t.y, t.m); turn(n > 0, { y: t.y, m: t.m, week: s.today >= a && s.today <= b ? s.today : a });
 }
 export function goTo(d: number) {
-  const s = S(), p = Cal.parts(d, s.set.cal), diff = s.set.mode === 'week' ? startOfWeek(d) - startOfWeek(s.week) : p.y * 12 + p.m - s.y * 12 - s.m, next = { y: p.y, m: p.m, week: d };
+  const s = S(), p = Cal.parts(d, s.set.cal), diff = s.set.mode === 'week' ? startOfWeek(d) - startOfWeek(s.week) : s.set.mode === 'year' ? p.y - s.y : p.y * 12 + p.m - s.y * 12 - s.m, next = { y: p.y, m: p.m, week: d };
   diff ? turn(diff > 0, next) : setUI(next);
 }
+/** Opens the calendar on the page that has this day. */
+export function showDay(d: number) { const s = S(); if (s.tab !== 'cal') setUI({ tab: 'cal' }); if (s.set.mode === 'year') setSettings({ mode: 'month' }); goTo(d); }
 export function setCal(cal: Base) {
   const s = S(), [a, b] = Cal.range(s.set.cal, s.y, s.m), p = Cal.parts(s.today >= a && s.today <= b ? s.today : a + 14, cal);
   const go = () => { setUI({ y: p.y, m: p.m, bubble: null }); setSettings({ cal }); };

@@ -1,6 +1,6 @@
 /* The differences between a browser tab, the Windows app and the phone apps live here and nowhere else. */
 import { fromISO, toISO } from './engine';
-import { L, N, isFa, money, nameOf } from './format';
+import { L, N, isFa, money, nameOf, plain } from './format';
 import { alerts, items, live } from './select';
 import { S, setSettings } from './store';
 
@@ -55,6 +55,16 @@ export async function saveFile(name: string, data: string | Blob, type: string):
   return true;
 }
 
+/** Hands a short text to the phone's share sheet, or puts it on the clipboard. Returns what happened, or nothing if it didn't. */
+export async function sendText(text: string): Promise<'shared' | 'copied' | null> {
+  try {
+    if (isPhoneApp()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); return 'shared'; }
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text }); return 'shared'; }
+  } catch { return null; }
+  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { /* an older browser, or no permission */ }
+  const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; (document.querySelector('[role=dialog]') ?? document.body).append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok ? 'copied' : null;
+}
+
 /* ── Notifications ──
    Browser and Windows: shown while Mahi is open. Phones: handed to the system ahead of time, so they arrive with Mahi closed. */
 export type Permission = 'granted' | 'denied' | 'default' | 'none';
@@ -70,6 +80,7 @@ export async function askNotify(): Promise<Permission> {
   try { return await Notification.requestPermission(); } catch { return 'denied'; }
 }
 export async function pop(title: string, body: string, tag: string) {
+  title = plain(title); body = plain(body);
   if (isPhoneApp()) { const { LocalNotifications } = await import('@capacitor/local-notifications'); await LocalNotifications.schedule({ notifications: [{ id: 1, title, body }] }); return; }
   if (isDesktopApp()) { const { sendNotification } = await import('@tauri-apps/plugin-notification'); sendNotification({ title, body }); return; }
   const o: NotificationOptions = { body, tag, icon: new URL('../icon-192.png', location.href).href, lang: S().set.lang, dir: isFa() ? 'rtl' : 'ltr' };
@@ -89,7 +100,7 @@ async function schedulePhone() {
   const at = (d: number, h: number) => { const [y, m, dd] = toISO(d).split('-').map(Number); return new Date(y, m - 1, dd, h); };
   for (const i of items(today, today + 120, live())) {
     if (i.st !== 'soon' && i.st !== 'due') continue;
-    const text = money(i.amount, i.cur);
+    const text = plain(money(i.amount, i.cur));
     for (const r of i.s.remind) plan.push({ at: at(i.d - r, 10), title: L(`${i.s.fa}، ${N(r)} روز دیگر`, `${i.s.en} renews in ${r} day${r > 1 ? 's' : ''}`), body: text });
     plan.push({ at: at(i.d, 9), title: i.s.trialEnd && fromISO(i.s.trialEnd) === i.d ? L(`دورهٔ رایگان ${i.s.fa} امروز تمام می‌شود`, `${i.s.en} trial ends today`) : L(`امروز نوبت ${i.s.fa} است`, `${i.s.en} renews today`), body: text });
   }

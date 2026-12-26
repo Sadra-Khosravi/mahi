@@ -1,15 +1,15 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react';
-import { Download, Play, Plus, Share } from 'lucide-react';
+import { Download, Plus, Share } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CATALOG, CAT_BY_ID } from '../lib/catalog';
 import { cn } from '../lib/cn';
 import { d2g, d2j } from '../lib/engine';
-import { L, N, mName, nameOf, nf } from '../lib/format';
+import { L, N, mName, nameOf, nf, tmoney } from '../lib/format';
 import { logoIds } from '../lib/marks';
 import { useStore } from '../lib/store';
 import type { Base } from '../lib/types';
 import { BOUNCE, Fish, Rolling, Segment, SPRING, Tile, Tom } from '../app/ui/kit';
-import { Phone, PoweredBy, Teaser, TeaserCard } from './Film';
+import { Phone, PoweredBy } from './Film';
 import { Swimmer, whileSeen } from './fish';
 
 /** Written next to the site by the release job; until then the page offers the web version instead of a dead link. */
@@ -20,7 +20,7 @@ const size = (f: FileInfo) => L(`، ${N(String(f.mb).replace('.', '٫'))} مگا
 const mq = matchMedia('(prefers-color-scheme:dark)');
 
 export function Landing() {
-  const { set } = useStore(), [dark, setDark] = useState(mq.matches), fa = set.lang === 'fa', [files, setFiles] = useState<Files | null>(null), [install, setInstall] = useState<InstallEvent | null>(null), [film, setFilm] = useState(false), hero = useRef<HTMLElement>(null), go = useRef<HTMLAnchorElement>(null);
+  const { set } = useStore(), [dark, setDark] = useState(mq.matches), fa = set.lang === 'fa', [files, setFiles] = useState<Files | null>(null), [install, setInstall] = useState<InstallEvent | null>(null);
   useLayoutEffect(() => { const h = document.documentElement; h.lang = set.lang; h.dir = fa ? 'rtl' : 'ltr'; h.dataset.theme = dark ? 'dark' : 'light'; document.title = L('ماهی، همهٔ اشتراک‌هایت روی یک تقویم', 'Mahi. All your subscriptions on one calendar'); }, [set.lang, dark]);
   useEffect(() => {
     const m = () => setDark(mq.matches), i = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); }; mq.addEventListener('change', m); addEventListener('beforeinstallprompt', i);
@@ -29,12 +29,11 @@ export function Landing() {
   const app = fa ? './app/' : './app/?lang=en', flip = () => useStore.setState(s => ({ set: { ...s.set, lang: fa ? 'en' : 'fa', cal: fa ? 'g' : 'j' } }));
   return <MotionConfig reducedMotion="user"><div className="min-h-dvh overflow-x-clip">
     <header className="mx-auto flex max-w-[1080px] items-center justify-between px-5 pt-[calc(18px+var(--top))]"><span className="flex items-center gap-2 text-[18px] font-bold"><Fish className="flip-x size-7" />{L('ماهی', 'Mahi')}</span><button type="button" onClick={flip} className="press min-h-10 rounded-full px-4 text-[15px] font-medium text-mute" lang={fa ? 'en' : 'fa'}>{fa ? 'English' : 'فارسی'}</button></header>
-    <main><section ref={hero} className="relative isolate px-5 pt-[clamp(36px,8vh,88px)] text-center"><Swim area={hero} home={go} />
+    <main><section className="px-5 pt-[clamp(36px,8vh,88px)] text-center">
         <h1 key={set.lang} className="text-[clamp(38px,8.500vw,64px)] leading-[1.18] font-bold tight">{(fa ? ['همهٔ اشتراک‌هایت', 'روی یک تقویم'] : ['All your subscriptions', 'on one calendar']).map((t, i) => <motion.span key={t} className="-mb-[.16em] block pb-[.16em]" initial={{ opacity: 0, y: 34, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ ...SPRING, stiffness: 170, damping: 24, delay: i * .1 }}>{t}</motion.span>)}</h1>
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, stiffness: 170, delay: .24 }}><p className="mx-auto mt-4 max-w-[30em] text-[clamp(17px,2.200vw,20px)] text-mute">{L('ببین بعدی کِی می‌رسد و این ماه چقدر مانده.', 'See what’s due next and what’s left to pay this month.')}</p>
-          <div className="mt-7 flex items-center justify-center gap-2.5"><a ref={go} href={app} className="press inline-flex min-h-14 items-center rounded-full bg-key px-8 text-[17px] font-semibold text-onkey">{L('باز کردن ماهی', 'Open Mahi')}</a>
-            <button type="button" onClick={() => setFilm(true)} className="press inline-flex min-h-14 items-center gap-2 rounded-full bg-fill px-6 text-[17px] font-semibold"><Play className="size-4" fill="currentColor" strokeWidth={0} />{L('تیزر', 'Teaser')}</button></div>
-          <p className="mt-3 text-[14.500px] text-mute">{L('رایگان، بدون ثبت‌نام', 'Free, no sign-up')}<span aria-hidden> · </span><a href="#get" className="underline decoration-line underline-offset-4 hover:text-ink">{L('ویندوز، اندروید، آیفون', 'Windows, Android, iPhone')}</a></p></motion.div>
+          <motion.a whileHover="swim" href={app} className="press mt-7 inline-flex min-h-[60px] items-center gap-3 rounded-full bg-key ps-6 pe-8 text-[18px] font-semibold text-onkey"><motion.span variants={{ swim: { x: [0, fa ? -5 : 5, 0], rotate: [0, -9, 7, 0] } }} transition={{ duration: .7, ease: 'easeInOut' }} className="block size-8"><Fish className="flip-x size-full" /></motion.span>{L('باز کردن ماهی', 'Open Mahi')}</motion.a>
+          <div className="mt-4 flex items-center justify-center gap-3 text-[15px] text-mute"><span>{L('رایگان، بدون ثبت‌نام', 'Free, no sign-up')}</span><span className="flex items-center text-ink">{([[<Win />, L('ویندوز', 'Windows')], [<Droid />, L('اندروید', 'Android')], [<Apple />, L('آیفون', 'iPhone')]] as const).map(([mark, name]) => <a key={name} href="#get" aria-label={name} title={name} className="press grid size-10 place-items-center [&>svg]:size-[23px]">{mark}</a>)}</span></div></motion.div>
         <motion.div initial={{ opacity: 0, y: 90 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, stiffness: 90, damping: 20, delay: .3 }} className="mt-14 flex justify-center"><Phone lang={set.lang} theme={dark ? 'dark' : 'light'} /></motion.div></section>
       <Logos />
       <section className="mx-auto grid max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-4 px-5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -48,28 +47,9 @@ export function Landing() {
           <Get mark={<Droid />} name={L('اندروید', 'Android')} note={files?.android ? L('فایل APK، اندروید ۸ به بالا', 'APK, Android 8 and later') + size(files.android) : L('از کروم نصب می‌شود، با آیکون خودش', 'Installs from Chrome, with its own icon')} href={files?.android?.url} app={app} install={install} />
           <div className="flex items-center gap-4 px-5 py-4"><span className="grid size-11 shrink-0 place-items-center [&>svg]:size-8"><Apple /></span><div className="min-w-0 flex-1"><b className="text-[17px] font-semibold">{L('آیفون و آیپد', 'iPhone and iPad')}</b><p className="text-[14px] leading-relaxed text-mute">{L('در سافاری بازش کن، دکمهٔ ', 'Open it in Safari, tap ')}<Share className="inline size-[17px] -translate-y-px" aria-label={L('اشتراک‌گذاری', 'Share')} />{L(' را بزن و ', ' and choose ')}<bdi className="whitespace-nowrap">Add to Home Screen</bdi>{L(' را انتخاب کن.', '.')}</p></div><a href={app} className="press inline-flex min-h-11 shrink-0 items-center rounded-full bg-fill2 px-5 text-[15px] font-semibold">{L('باز کن', 'Open')}</a></div></div>
         {files && <p className="mt-3 text-center text-[13.500px] text-mute">{L('نسخهٔ ', 'Version ')}{N(files.version)}</p>}</section>
-      <TeaserCard open={() => setFilm(true)} /></main>
-    <footer className="mx-auto mt-10 max-w-[560px] px-5 pb-[calc(36px+var(--bottom))] text-center"><PoweredBy /><p className="mt-3 text-[13px] leading-relaxed text-mute">{L('قیمت‌های فهرست حدودی‌اند و خودت می‌توانی عوضشان کنی. نام و نشان سرویس‌ها مال صاحبانشان است.', 'Catalog prices are approximate and you can change them. Service names and marks belong to their owners.')}</p></footer>
-    {film && <Teaser close={() => setFilm(false)} />}
+    </main>
+    <footer className="mx-auto mt-20 max-w-[560px] px-5 pb-[calc(36px+var(--bottom))] text-center"><PoweredBy /><p className="mt-3 text-[13px] leading-relaxed text-mute">{L('قیمت‌های فهرست حدودی‌اند و خودت می‌توانی عوضشان کنی. نام و نشان سرویس‌ها مال صاحبانشان است.', 'Catalog prices are approximate and you can change them. Service names and marks belong to their owners.')}</p></footer>
   </div></MotionConfig>;
-}
-
-/** The fish of the logo swims about behind the words, passes under the button, and comes along with the pointer. */
-function Swim({ area, home }: { area: React.RefObject<HTMLElement | null>; home: React.RefObject<HTMLElement | null> }) {
-  const g = useRef<SVGGElement>(null), calm = useReducedMotion();
-  useEffect(() => {
-    const el = area.current!, at = () => { const a = el.getBoundingClientRect(), b = home.current!.getBoundingClientRect(); return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: a.width, b: b.width }; };
-    const size = innerWidth < 640 ? 62 : 84, o = at(); if (calm) { new Swimmer(g.current!, size, o.w / 2 + size / 2, 26); return; }
-    const fish = new Swimmer(g.current!, size, o.w + 120, o.y - 190, Math.PI); let call: { x: number; y: number; until: number } | null = null, t0 = performance.now() / 1000;
-    const move = (e: PointerEvent) => { const a = el.getBoundingClientRect(), y = e.clientY - a.top; if (y < 0 || y > a.height || (e.type === 'pointermove' && e.pointerType !== 'mouse')) return; call = { x: e.clientX - a.left, y, until: performance.now() / 1000 + (e.type === 'pointerdown' ? 1.8 : 3) }; };
-    addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', move, { passive: true });
-    const stop = whileSeen(el, (dt, t) => {
-      if (call && t < call.until) return fish.step(dt, call.x, call.y, 760, 70);
-      const p = at(), k = (t - t0) * .62, side = Math.min(p.w / 2 - size * .7, 500), x = p.x + (p.w / 2 - p.x) * .5; fish.step(dt, x + side * Math.sin(k), p.w < 640 ? p.y + 36 * Math.sin(k * 2) : p.y - 34 + 120 * Math.sin(k * 2), 330, 60);   // a lying eight, crossed behind the button
-    });
-    return () => { stop(); removeEventListener('pointermove', move); removeEventListener('pointerdown', move); };
-  }, [calm]);
-  return <svg aria-hidden className="pointer-events-none absolute inset-0 -z-10 size-full overflow-visible"><g ref={g} /></svg>;
 }
 
 function Logos() {
@@ -86,7 +66,7 @@ function Rate() {
     <label className="mt-4 block"><span className="flex justify-between text-[14.500px]"><span className="text-mute">{L('یک دلار', 'One dollar')}</span><span className="num font-semibold">{nf(r)} <Tom /></span></span><input type="range" min={150000} max={450000} step={2500} value={r} onChange={e => set(+e.target.value)} className="range mt-1" /></label></div>;
 }
 function Notes() {
-  const all = ([['filimo', L('فیلیمو، ۳ روز دیگر', 'Filimo renews in 3 days'), L('۲۴۸٬۰۰۰\u00a0تومان، از بانک ملت', '248,000 toman, from Bank Mellat')], ['netflix', L('نتفلیکس گران شد', 'Netflix went up'), L('از ۱۷٫۹۹ به ۱۹٫۹۹ دلار', 'From $17.99 to $19.99')], ['youtube', L('دورهٔ رایگان یوتیوب فردا تمام می‌شود', 'YouTube trial ends tomorrow'), L('نمی‌خواهی؟ الان لغوش کن.', 'Don’t want it? Cancel now.')], ['taaghche', L('هنوز طاقچه را لازم داری؟', 'Still need Taaghche?'), L('۸۳ روز است سراغش نرفته‌ای', 'Unused for 83 days')]] as const), [k, go] = useState(0), calm = useReducedMotion();
+  const all = ([['filimo', L('فیلیمو، ۳ روز دیگر', 'Filimo renews in 3 days'), tmoney(248000) + L('، از بانک ملت', ', from Bank Mellat')], ['netflix', L('نتفلیکس گران شد', 'Netflix went up'), L('از ۱۷٫۹۹ به ۱۹٫۹۹ دلار', 'From $17.99 to $19.99')], ['youtube', L('دورهٔ رایگان یوتیوب فردا تمام می‌شود', 'YouTube trial ends tomorrow'), L('نمی‌خواهی؟ الان لغوش کن.', 'Don’t want it? Cancel now.')], ['taaghche', L('هنوز طاقچه را لازم داری؟', 'Still need Taaghche?'), L('۸۳ روز است سراغش نرفته‌ای', 'Unused for 83 days')]] as const), [k, go] = useState(0), calm = useReducedMotion();
   useEffect(() => { if (calm) return; const t = setInterval(() => { if (!document.hidden) go(x => x + 1); }, 2600); return () => clearInterval(t); }, [calm]);
   return <div className="relative h-[196px] w-full max-w-[380px]"><AnimatePresence initial={false}>{[2, 1, 0].map(j => { const n = k + 2 - j, [id, a, b] = all[n % all.length]; return <motion.div key={n} initial={{ y: -54, opacity: 0, scale: .9 }} animate={{ y: j * 58, opacity: 1 - j * .12, scale: 1 - j * .035 }} exit={{ y: 190, opacity: 0, scale: .86 }} transition={{ ...SPRING, stiffness: 240, damping: 27 }} style={{ zIndex: 3 - j }} className="absolute inset-x-0 top-0 flex items-center gap-3 rounded-[22px] bg-card p-3 shadow-[0_10px_28px_-12px_#00000040] dark:bg-fill2"><Tile s={{ ...CAT_BY_ID[id], svc: id }} size={42} /><span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-semibold">{a}</b><span className="block truncate text-[14px] text-mute">{b}</span></span></motion.div>; })}</AnimatePresence></div>;
 }

@@ -20,11 +20,3 @@
 .range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--fill2); }
 .range::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0000001f, 0 3px 10px #00000040; }
 .range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0000001f, 0 3px 10px #00000040; }
-
-.teaser { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #000; }
-.teaser[open] { display: grid; place-items: center; animation: teaser .35s ease-out; }
-.teaser video { display: block; width: min(100vw, 100dvh * 16 / 9); aspect-ratio: 16 / 9; background: #000; }
-.teaser video.tall { width: min(100vw, 100dvh * 9 / 16); aspect-ratio: 9 / 16; }
-.teaser .wait { position: absolute; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #ffffff30; border-top-color: #fff; animation: wait .8s linear infinite; }
-@keyframes teaser { from { opacity: 0; } }
-@keyframes wait { to { rotate: 1turn; } }

@@ -16,6 +16,8 @@ export interface Sub {
   pay: string; last4: string; cat: CatKey; notes: string; auto: boolean;
   trialEnd: string | null; remind: number[]; created: string; lastUsed: string | null; cancelledAt: string | null;
   pauses: Pause[]; history: PriceChange[];
+  /** how many people split the price; `amount` stays the whole price */
+  share: number;
   /** keyed by ISO day; false means "charged by itself, but the person says it was not paid" */
   paid: Record<string, Payment | false>; skipped: string[];
 }
@@ -25,9 +27,9 @@ export interface Settings {
   usd: number; eur: number; rateAt: string; budget: number;
   scope: 'subs' | 'all'; onboarded: boolean; demo: boolean;
   upSort: 'date' | 'price'; listSort: 'date' | 'price' | 'name';
-  notify: boolean; seen: string[]; notified: string[]; mode: 'month' | 'week' | 'list';
+  notify: boolean; seen: string[]; notified: string[]; mode: 'month' | 'week' | 'year' | 'list';
 }
 export interface Data { v: 1; subs: Sub[]; set: Settings }
 
-/** One renewal of one subscription on one day. `t` is its worth in toman. */
+/** One renewal of one subscription on one day. `amount` is this person's part, `t` its worth in toman. */
 export interface Item { s: Sub; d: number; st: DueState; amount: number; cur: Cur; t: number }

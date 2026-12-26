@@ -21,9 +21,11 @@
   --font-sans: var(--font);
 }
 
-/* Vazirmatn with a toman sign added: tools/toman.py. U+00A0 comes from here, because «no-break space + تومان» is what draws the sign. */
-@font-face { font-family: 'Vazirmatn'; font-weight: 100 900; font-display: swap; src: url('./fonts/vazirmatn-toman.woff2') format('woff2'); unicode-range: U+00A0, U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
-@font-face { font-family: 'Vazirmatn'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-009F, U+00A1-00FF, U+2000-200B, U+2012-206F, U+20AC, U+2212; }
+/* IRANSansX. «تومانءء» comes out as its own toman sign. */
+@font-face { font-family: 'IRANSansX'; font-weight: 400; font-display: block; src: url('./fonts/iransansx-regular.woff2') format('woff2'); }
+@font-face { font-family: 'IRANSansX'; font-weight: 500; font-display: block; src: url('./fonts/iransansx-medium.woff2') format('woff2'); }
+@font-face { font-family: 'IRANSansX'; font-weight: 600; font-display: block; src: url('./fonts/iransansx-demibold.woff2') format('woff2'); }
+@font-face { font-family: 'IRANSansX'; font-weight: 700 900; font-display: block; src: url('./fonts/iransansx-bold.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
 
 :root {
@@ -38,17 +40,17 @@
   --line: light-dark(#0000001a, #ffffff1f);
   --key: light-dark(#0d0d0f, #fff);
   --onkey: light-dark(#fff, #0d0d0f);
-  --good: light-dark(#117a45, #3ecb82);
+  --good: light-dark(#0e7340, #3ecb82);
   --bad: light-dark(#c81e2c, #ff817b);
   --warn: light-dark(#8a5200, #ffb84d);
   --dim: light-dark(#00000029, #00000094);
-  --font: 'Mahi Own', 'IRANSansX', 'IRANSansXV', 'Vazirmatn', -apple-system, 'Segoe UI', sans-serif;
+  --font: 'IRANSansX', -apple-system, 'Segoe UI', sans-serif;
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
-:root[lang='en'] { --font: 'Mahi Own', -apple-system, BlinkMacSystemFont, 'Inter', 'Vazirmatn', 'Segoe UI', sans-serif; }
+:root[lang='en'] { --font: -apple-system, BlinkMacSystemFont, 'Inter', 'IRANSansX', 'Segoe UI', sans-serif; }
 
 @layer base {
   html, body { height: 100%; }
@@ -62,8 +64,6 @@
   input, select, textarea { font: inherit; color: inherit; }
   input[type='search']::-webkit-search-cancel-button { display: none; }
 }
-/* The toman sign on its own, beside a number that is a separate element. The text is still the word. */
-.toman:lang(fa) { font-family: 'Vazirmatn', var(--font); font-feature-settings: 'ss01'; }
 :lang(en) :is(h1, h2, h3, .tight) { letter-spacing: -.022em; }
 :lang(en) .num, .num:lang(en) { font-variant-numeric: tabular-nums; }
 .scroller { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -88,12 +88,14 @@
 .stack { position: absolute; inset: auto 0 -9px; height: 60px; border-radius: 0 0 26px 26px; background: var(--card); border: 1px solid var(--line); border-top: 0; box-shadow: 0 22px 40px -14px light-dark(#0000002b, #000c), 0 4px 10px light-dark(#0000000d, #0006); }
 .stack::before { content: ''; position: absolute; inset: auto -1px 3px; height: 54px; border-radius: 0 0 25px 25px; border: 1px solid var(--line); border-top: 0; background: var(--card); }
 .stack::after { content: ''; position: absolute; inset: auto -1px 6px; height: 50px; border-radius: 0 0 24px 24px; border: 1px solid var(--line); border-top: 0; background: var(--card); }
-.paper { position: relative; border-radius: 23px; background: var(--card); box-shadow: 0 0 0 1px var(--line); padding: 25px 15px 13px; }
+.paper { overflow: clip; transition: min-height .45s cubic-bezier(.3, 1.2, .4, 1); position: relative; border-radius: 23px; background: var(--card); box-shadow: 0 0 0 1px var(--line); padding: 25px 15px 13px; }
 .rings { position: absolute; inset: -11px 25px auto; z-index: 6; display: flex; justify-content: space-between; pointer-events: none; }
 .day { position: relative; display: grid; place-items: center; width: 100%; height: var(--rh); border-radius: 12px; font-size: 14.5px; font-weight: 500; }
 .day > .n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; line-height: 1; padding-top: 1px; }
 .day.now > .n { background: var(--key); color: var(--onkey); }
 .day.out { color: var(--faint); }
+.deal .paper .fan { animation: deal .62s cubic-bezier(.3, 1.45, .5, 1) backwards; animation-delay: calc(var(--i) * 20ms + .1s); }
+@keyframes deal { from { opacity: 0; transform: translateY(-90px) rotate(-38deg) scale(1.7); } 45% { opacity: 1; } }
 @media (hover: hover) { button.day:hover > .n:not(.on) { background: var(--fill); } button.day.now:hover > .n { background: var(--key); } }
 .tile { position: relative; display: grid; place-items: center; flex: none; width: var(--s, 42px); height: var(--s, 42px); border-radius: calc(var(--s, 42px) * .27); overflow: hidden; background: #fff; }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .75px light-dark(#00000024, #ffffff26); }

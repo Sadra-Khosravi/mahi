@@ -1,6 +1,6 @@
 [package]
 name = "mahi"
-version = "1.1.0"
+version = "1.0.0"
 description = "Mahi, a Persian subscription calendar"
 edition = "2021"
 rust-version = "1.94"

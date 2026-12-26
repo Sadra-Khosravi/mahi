@@ -1,8 +1,9 @@
 apply plugin: 'com.android.application'
 
 // The version is the one in package.json, so web, Windows and phones always agree.
+// The code starts 1000 higher: a test build went out as 1.1.0 before the number went back to 1.0, and Android never installs a lower code.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
-def appCode = appVersion.tokenize('.').collect { it as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
+def appCode = appVersion.tokenize('.').collect { it as int }.with { 1000 + it[0] * 10000 + it[1] * 100 + it[2] }
 def keyFile = System.getenv('MAHI_KEYSTORE')
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion

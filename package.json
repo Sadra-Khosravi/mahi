@@ -1,7 +1,7 @@
 {
   "name": "mahi",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Mahi (ماهی): a Persian and English subscription calendar for web, Windows, Android and iOS.",
   "dependencies": {
@@ -13,7 +13,6 @@
     "@capacitor/share": "^9.0.3",
     "@capacitor/status-bar": "^9.0.3",
     "@fontsource-variable/inter": "^6.0.0",
-    "@fontsource-variable/vazirmatn": "^6.0.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",

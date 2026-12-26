@@ -14,7 +14,10 @@ export const N = (s: string | number) => isFa() ? faDigits(s) : String(s);
 export const nf = (n: number, d = 0) => n.toLocaleString(isFa() ? 'fa-IR' : 'en-US', { maximumFractionDigits: d });
 export const parseNum = (s: string) => { const v = parseFloat(latin(s).replace(/٫/g, '.').replace(/[^\d.]/g, '')); return Number.isFinite(v) ? v : 0; };
 export const pct = (n: number) => nf(n) + (isFa() ? '٪' : '%');
-export const TOM = () => L('تومان', 'toman');
+/** The unit as the app writes it: IRANSansX draws «تومانءء» as one sign. */
+export const TOM = () => L('تومانءء', 'toman');
+/** The same text where that font isn't: notifications, files, and labels read aloud. */
+export const plain = (s: string) => s.replace(/تومانءء/g, 'تومان');
 export const curName = (c: Cur) => c === 'IRT' ? TOM() : c === 'USD' ? L('دلار', 'USD') : L('یورو', 'EUR');
 export const money = (a: number, c: Cur) => {
   if (c === 'IRT') return tmoney(a);
@@ -22,7 +25,7 @@ export const money = (a: number, c: Cur) => {
   return isFa() ? v + ' ' + curName(c) : (c === 'USD' ? '$' : '€') + v;
 };
 export const toman = (a: number, c: Cur) => a * (c === 'USD' ? S().set.usd : c === 'EUR' ? S().set.eur : 1);
-/** The no-break space keeps the unit with its number, and tells the font to draw the toman sign. */
+/** The no-break space keeps the unit with its number. */
 export const tmoney = (n: number) => nf(Math.round(n)) + '\u00a0' + TOM();
 /** Short form for axes and tight spots */
 export const short = (n: number) => n >= 1e9 ? nf(n / 1e9, 1) + L(' میلیارد', 'B') : n >= 1e6 ? nf(n / 1e6, n < 1e8 ? 1 : 0) + L(' میلیون', 'M') : n >= 1e3 ? nf(n / 1e3) + L(' هزار', 'K') : nf(n);
@@ -56,5 +59,8 @@ export const nameOf = (s: { fa: string; en: string }) => L(s.fa, s.en);
 export const catName = (c: CatKey) => L(CATS[c].fa, CATS[c].en);
 export const catVar = (c: CatKey) => `light-dark(${CATS[c].l},${CATS[c].d})`;
 export const payOf = (s: Pick<Sub, 'pay' | 'last4'>) => s.pay || s.last4 ? (s.pay && s.last4 ? s.pay + ' (' + N(s.last4) + ')' : s.pay || L('کارت ', 'Card ') + N(s.last4)) : '';
-export const monthlyOf = (s: Pick<Sub, 'amount' | 'cur' | 'cycle' | 'every'>) => toman(s.amount, s.cur) * perMonth(s);
+/** What this person pays of a price that is split. */
+export const mine = (a: number, c: Cur, share: number) => share < 2 ? a : c === 'IRT' ? Math.round(a / share) : Math.round(a / share * 100) / 100;
+export const myPrice = (s: Pick<Sub, 'amount' | 'cur' | 'share'>) => mine(s.amount, s.cur, s.share);
+export const monthlyOf = (s: Pick<Sub, 'amount' | 'cur' | 'cycle' | 'every' | 'share'>) => toman(myPrice(s), s.cur) * perMonth(s);
 export const daysSince = (iso: string) => S().today - fromISO(iso);

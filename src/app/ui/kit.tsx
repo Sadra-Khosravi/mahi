@@ -1,11 +1,11 @@
 /* Small pieces used on every screen. */
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { Building2, Check, Dumbbell, Globe, House, Landmark, Languages, Server, ShieldCheck } from 'lucide-react';
 import { ContextMenu, Switch as RSwitch } from 'radix-ui';
-import { useEffect, useId, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { L, TOM, isFa, nameOf } from '../../lib/format';
+import { L, TOM, isFa, nameOf, plain } from '../../lib/format';
 import { MARK, inkOn, logoOf } from '../../lib/marks';
 import { haptic } from '../../lib/platform';
 import { cn } from '../../lib/cn';
@@ -33,13 +33,15 @@ export function Tile({ s, size = 42, className, style }: { s: { svc?: string | n
   </span>;
 }
 
-/** The unit beside a number that stands in its own element, drawn as the toman sign in Persian. */
-export const Tom = () => <span className="toman">{TOM()}</span>;
+/** The unit beside a number that stands in its own element. */
+export const Tom = () => <><span aria-hidden>{TOM()}</span><span className="sr-only">{plain(TOM())}</span></>;
 
 /** A number whose digits roll to their new place. Works with Persian digits, always laid out left to right. */
-export function Rolling({ text, className }: { text: string; className?: string }) {
-  const chars = [...text];
-  return <span className={cn('num', className)}><span className="sr-only">{text}</span>
+let booted = false;
+export function Rolling({ text: real, className, boot }: { text: string; className?: string; /** Rolls up from zeros the first time the app opens. */ boot?: boolean }) {
+  const [zero, set] = useState(!!boot && !booted); useEffect(() => { booted = true; const t = zero && setTimeout(() => set(false), 260); return () => { if (t) clearTimeout(t); }; }, []);
+  const text = zero ? real.replace(/\d/g, '0').replace(/[۰-۹]/g, '۰') : real, chars = [...text];
+  return <span className={cn('num', className)}><span className="sr-only">{real}</span>
     <span className="roll" aria-hidden><AnimatePresence initial={false} mode="popLayout">
       {chars.map((ch, i) => { const d = '۰۱۲۳۴۵۶۷۸۹'.indexOf(ch), n = d >= 0 ? d : '0123456789'.indexOf(ch), key = chars.length - i;
         return <motion.span layout="position" key={key} initial={{ opacity: 0, y: '.5em' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '-.4em' }} transition={SPRING}>
@@ -125,6 +127,17 @@ export function bubbles(from?: Element | null) {
   const f = document.createElement('span'); f.className = 'pop-dot'; f.style.cssText = `left:${cx - 20}px;top:${cy - 20}px;width:40px;height:40px;border-radius:0`; f.innerHTML = `<svg viewBox="0 0 64 64"><path fill="#f2552c" fill-rule="evenodd" d="${MARK}"/><circle cx="46.3" cy="30" r="3.1" fill="#f2552c"/></svg>`; document.body.append(f);
   const k = isFa() ? -1 : 1; f.animate([{ transform: `translate(0,0) scale(${k * .3},.3) rotate(-50deg)`, opacity: 0 }, { transform: `translate(${k * 30}px,-120px) scale(${k * 1.1},1.1) rotate(-20deg)`, opacity: 1, offset: .4 }, { transform: `translate(${k * 74}px,-20px) scale(${k * .7},.7) rotate(62deg)`, opacity: 0 }], { duration: 1050, easing: 'cubic-bezier(.3,.6,.5,1)' }).onfinish = () => f.remove();
 }
+
+/** How far the page has been scrolled. */
+export function useScrolled(): MotionValue<number> {
+  const y = useMotionValue(0); useEffect(() => { const m = document.querySelector('main'); if (!m) return; const f = () => y.set(m.scrollTop); m.addEventListener('scroll', f, { passive: true }); return () => m.removeEventListener('scroll', f); }, [y]); return y;
+}
+/** The thin bar that takes over the title once the large one has scrolled away. */
+export function TitleBar({ children, y, at = 44 }: { children: ReactNode; y: MotionValue<number>; at?: number }) {
+  const opacity = useTransform(y, [at - 14, at + 8], [0, 1]), up = useTransform(y, [at - 14, at + 14], [12, 0]), op = useTransform(y, [at, at + 18], [0, 1]);
+  return <div className="pointer-events-none sticky top-0 z-20 h-0" aria-hidden><motion.div style={{ opacity }} className="absolute top-0 left-1/2 w-screen -translate-x-1/2 border-b border-line bg-[color-mix(in_srgb,var(--bg)_84%,transparent)] pt-[var(--top)] backdrop-blur-xl backdrop-saturate-150"><motion.span style={{ y: up, opacity: op }} className="flex h-11 items-center justify-center gap-1.5 text-[17px] font-semibold">{children}</motion.span></motion.div></div>;
+}
+export const LargeTitle = ({ children }: { children: ReactNode }) => { const y = useScrolled(); return <><TitleBar y={y}>{children}</TitleBar><h1 className="pt-2 text-[32px] font-bold tight">{children}</h1></>; };
 
 /** Text that is announced but not shown */
 export const Say = ({ children }: { children: ReactNode }) => <span className="sr-only">{children}</span>;

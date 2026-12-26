@@ -1,18 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, Check, Copy, Download, Plus, Search, TriangleAlert } from 'lucide-react';
+import { Bell, Check, ChevronLeft, Copy, Download, Plus, Search, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CATALOG, CATS, isIranian, type Service } from '../../lib/catalog';
-import { pad, toISO } from '../../lib/engine';
+import { fromISO, pad, toISO } from '../../lib/engine';
 import { cardPNG, cardText } from '../../lib/exports';
-import { L, N, catName, curName, cycleName, money, monthlyOf, nameOf, nf, tmoney } from '../../lib/format';
-import { closeSheets, download, finishSetup, newDraft, openSheet, say, wipe } from '../../lib/actions';
+import { L, N, catName, curName, cycleName, fmtDate, mine, money, monthlyOf, nameOf, nf, tmoney } from '../../lib/format';
+import { closeSheets, download, finishSetup, newDraft, openSheet, saveDraft, say, wipe } from '../../lib/actions';
+import { readLine } from '../../lib/quick';
 import { askNotify, haptic, notifyState, pushDue, saveFile } from '../../lib/platform';
 import { alerts, live, sum } from '../../lib/select';
 import { S, setSettings, useStore, type Draft } from '../../lib/store';
 import type { CatKey } from '../../lib/types';
 import { cn } from '../../lib/cn';
 import { BOUNCE, Btn, Chip, Empty, Fish, Rolling, SPRING, Tile, lineSVG } from '../ui/kit';
-import { Amount, DatePick } from './Form';
+import { Amount, DatePick, addTo } from './Form';
 import { Footer } from './Host';
 
 const norm = (x: string) => x.toLowerCase().replace(/[\u200c\s]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
@@ -22,13 +23,29 @@ function Grid({ list, onPick, on }: { list: Service[]; onPick: (c: Service) => v
   const part = (t: string, l: Service[]) => l.length > 0 && <section key={t}><h3 className="pt-5 pb-2 text-[13.500px] font-medium text-mute">{t}</h3><div className="grid grid-cols-3 gap-x-2 gap-y-4 min-[400px]:grid-cols-4">{l.map(c => { const sel = on?.(c.id); return <button key={c.id} type="button" aria-pressed={on ? !!sel : undefined} onClick={() => onPick(c)} className="press flex flex-col items-center text-center"><span className="relative"><motion.span animate={{ scale: sel ? .9 : 1 }} transition={BOUNCE} className="block"><Tile s={{ ...c, svc: c.id }} size={62} className={cn('transition-shadow', sel ? 'shadow-[0_0_0_3px_var(--card),0_0_0_5.500px_var(--key)]' : 'shadow-[0_5px_14px_-6px_#00000038]')} /></motion.span><AnimatePresence>{sel && <motion.i initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={BOUNCE} className="absolute -end-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-key text-onkey ring-2 ring-card"><Check className="size-3.5" strokeWidth={3.5} /></motion.i>}</AnimatePresence></span><span className="mt-2 line-clamp-1 w-full text-[13px] font-medium">{nameOf(c)}</span><span className="num line-clamp-1 w-full text-[11.500px] text-mute">{priceOf(c)}</span></button>; })}</div></section>;
   return <>{part(L('ایرانی', 'Iranian'), list.filter(isIranian))}{part(L('خارجی', 'International'), list.filter(c => !isIranian(c)))}</>;
 }
+/** Turns a typed line into a filled form: «نتفلیکس ۱۵ دلار ۲۵ هر ماه». */
+function draftOf(text: string, day?: number): Draft | null {
+  const q = readLine(text, S().today, S().set.cal); if (!q) return null; const d = newDraft(q.svc?.id ?? null, q.day ?? day);
+  if (!q.svc) d.fa = d.en = q.name; if (q.cycle) { d.cycle = q.cycle; d.every = q.every; } d.share = q.share;
+  if (q.amount) { d.plan = q.svc ? q.svc.plans.findIndex(p => p.price === q.amount && q.svc!.cur === q.cur && p.cycle === d.cycle) : d.plan; d.amount = q.amount; d.cur = q.cur; if (d.cur !== 'IRT') d.base = 'g'; }
+  if (q.trial !== null) { d.trial = true; d.trialEnd = toISO(q.trial); } return d;
+}
+function QuickCard({ d }: { d: Draft }) {
+  const edit = () => openSheet({ name: 'form', draft: d }), at = fromISO(d.trial ? d.trialEnd! : d.anchor);
+  return <motion.div initial={{ opacity: 0, y: -14, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: .95 }} transition={SPRING} className="mt-3 rounded-[22px] bg-fill p-3 dark:bg-fill2">
+    <button type="button" onClick={edit} aria-label={L('ویرایش ', 'Edit ') + nameOf(d)} className="flex w-full items-center gap-3.5 text-start active:opacity-60"><motion.span key={d.svc ?? 'own'} data-fly initial={{ scale: .5, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={BOUNCE} className="shrink-0"><Tile s={d} size={56} /></motion.span>
+      <span className="min-w-0 flex-1"><b className="block truncate text-[17px] font-semibold">{nameOf(d)}</b><span className="num block text-[14.500px] font-medium">{d.amount ? money(mine(d.amount, d.cur, d.share), d.cur) : L('مبلغش را بنویس', 'Add an amount')}{L('، ', ', ')}{cycleName(d)}{d.share > 1 && L(`، ${N(d.share)} نفره`, `, split by ${d.share}`)}</span><span className="block text-[13.500px] text-mute">{d.trial ? L('رایگان تا ', 'Free until ') : L('تمدید بعدی ', 'Renews ')}{fmtDate(at, { wd: true })}</span></span><ChevronLeft className="size-5 shrink-0 text-faint ltr:rotate-180" /></button>
+    <Btn kind="key" className="mt-3 w-full" onClick={() => { if (saveDraft(d)) edit(); else addTo(d); }}>{L('برود توی تقویم', 'Put it on the calendar')}</Btn></motion.div>;
+}
 export function PickSheet({ day }: { day?: number }) {
   const [q, setQ] = useState(''), [cat, setCat] = useState<CatKey | null>(null), k = norm(q), l = CATALOG.filter(c => (!cat || c.cat === cat) && (!k || norm(c.fa + c.en + c.dfa).includes(k)));
+  const fast = q.trim() ? draftOf(q, day) : null;
   const custom = () => { const d = newDraft(null, day); d.fa = d.en = q.trim(); openSheet({ name: 'form', draft: d }); };
-  return <div className="min-h-[60dvh]"><SearchBox q={q} set={setQ} label={L('جستجو، مثلاً فیلیمو یا Spotify', 'Search, e.g. Filimo or Spotify')} />
-    <div className="scroller -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-0.5"><Chip on={!cat} className={cn(cat && 'dark:bg-fill2')} onClick={() => setCat(null)}>{L('همه', 'All')}</Chip>{(Object.keys(CATS) as CatKey[]).filter(c => c !== 'other').map(c => <Chip key={c} on={cat === c} className={cn(cat !== c && 'dark:bg-fill2')} onClick={() => setCat(cat === c ? null : c)}>{catName(c)}</Chip>)}</div>
+  return <div className="min-h-[60dvh]"><SearchBox q={q} set={setQ} label={L('مثلاً نتفلیکس ۱۵ دلار ۲۵ هر ماه', 'e.g. Netflix $15 on the 25th')} />
+    <AnimatePresence initial={false}>{fast && <QuickCard key="quick" d={fast} />}</AnimatePresence>{!q && <p className="mt-2 px-1 text-[13.500px] text-mute">{L('اسمش را جستجو کن، یا همه را در یک جمله بنویس.', 'Search by name, or write it all in one line.')}</p>}
+    {!fast && <><div className="scroller -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-0.5"><Chip on={!cat} className={cn(cat && 'dark:bg-fill2')} onClick={() => setCat(null)}>{L('همه', 'All')}</Chip>{(Object.keys(CATS) as CatKey[]).filter(c => c !== 'other').map(c => <Chip key={c} on={cat === c} className={cn(cat !== c && 'dark:bg-fill2')} onClick={() => setCat(cat === c ? null : c)}>{catName(c)}</Chip>)}</div>
     <Grid list={l} onPick={c => openSheet({ name: 'form', draft: newDraft(c.id, day) })} />{!l.length && <p className="py-8 text-center text-[15px] text-mute">{L('در فهرست نبود؛ خودت بسازش.', 'Not in the list. Make your own.')}</p>}
-    <button type="button" onClick={custom} className="press mt-6 flex min-h-[60px] w-full items-center gap-3 rounded-[18px] bg-fill px-3 text-start dark:bg-fill2"><span className="grid size-10 place-items-center rounded-[12px] bg-key text-onkey"><Plus /></span><span><b className="block text-[15.500px] font-semibold">{q.trim() ? L(`ساختن «${q.trim()}»`, `Create “${q.trim()}”`) : L('سرویس دلخواه', 'Custom service')}</b><span className="text-[13px] text-mute">{L('نام و رنگ خودت', 'Your name, your colour')}</span></span></button></div>;
+    <button type="button" onClick={custom} className="press mt-6 flex min-h-[60px] w-full items-center gap-3 rounded-[18px] bg-fill px-3 text-start dark:bg-fill2"><span className="grid size-10 place-items-center rounded-[12px] bg-key text-onkey"><Plus /></span><span><b className="block text-[15.500px] font-semibold">{q.trim() ? L(`ساختن «${q.trim()}»`, `Create “${q.trim()}”`) : L('سرویس دلخواه', 'Custom service')}</b><span className="text-[13px] text-mute">{L('نام و رنگ خودت', 'Your name, your colour')}</span></span></button></>}</div>;
 }
 export function AlertsSheet() {
   const { set } = useStore(), l = alerts(), [seen] = useState(set.seen), [ask, setAsk] = useState(false); useEffect(() => { notifyState().then(p => setAsk(p === 'default')); }, []);

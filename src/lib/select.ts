@@ -1,6 +1,6 @@
 /* Everything the screens ask about the data. Nothing here changes it. */
 import { Cal, fromISO, occurrences, priceAt, toISO } from './engine';
-import { L, N, money, monthlyOf, payOf, rel, tmoney, toman } from './format';
+import { L, N, mine, money, monthlyOf, myPrice, payOf, rel, tmoney, toman } from './format';
 import { S } from './store';
 import type { DueState, Item, Status, Sub } from './types';
 
@@ -19,7 +19,7 @@ export function stateOn(s: Sub, d: number): DueState {
   return d === today ? 'due' : 'soon';
 }
 export function item(s: Sub, d: number): Item {
-  const rec = s.paid[toISO(d)], v = priceAt(s, d), amount = rec ? rec.a : v.amount, cur = rec ? rec.c : v.cur;
+  const rec = s.paid[toISO(d)], v = priceAt(s, d), cur = rec ? rec.c : v.cur, amount = rec ? rec.a : mine(v.amount, v.cur, s.share);
   return { s, d, st: stateOn(s, d), amount, cur, t: rec ? rec.t : toman(amount, cur) };
 }
 export function items(from: number, to: number, subs: Sub[] = S().subs): Item[] {
@@ -47,18 +47,28 @@ export const isZombie = (s: Sub) => isLive(s) && !['home', 'net'].includes(s.cat
 export const similar = (d: Pick<Sub, 'id' | 'svc' | 'fa' | 'en'>) => S().subs.filter(s => s.id !== d.id && statusOf(s) !== 'cancelled' && ((d.svc && s.svc === d.svc) || (d.fa.trim() && s.fa.trim().toLowerCase() === d.fa.trim().toLowerCase()) || (d.en.trim() && s.en.trim().toLowerCase() === d.en.trim().toLowerCase())));
 
 export const monthRange = (y = S().y, m = S().m) => Cal.range(S().set.cal, y, m);
+/** What the paper on the first page shows: a month, or a whole year. */
+export const yearRange = (y = S().y): [number, number] => [Cal.jdn(S().set.cal, y, 1, 1), monthRange(y, 12)[1]];
 export const nowParts = () => Cal.parts(S().today, S().set.cal);
 export const thisMonth = () => { const p = nowParts(); return monthRange(p.y, p.m); };
 export const isThisMonth = () => { const p = nowParts(); return p.y === S().y && p.m === S().m; };
 export const monthTotal = (scoped: boolean) => total(billed(items(...thisMonth(), scoped ? S().subs.filter(inScope) : S().subs)));
 
 export function heroData() {
-  const all = billed(items(...monthRange())), paid = total(all.filter(i => i.st === 'done')), tot = total(all);
-  return { total: tot, paid, left: tot - paid, now: isThisMonth(), past: monthRange()[1] < S().today };
+  const year = S().set.mode === 'year', span = year ? yearRange() : monthRange(), all = billed(items(...span)), paid = total(all.filter(i => i.st === 'done')), tot = total(all);
+  return { total: tot, paid, left: tot - paid, year, now: year ? S().y === nowParts().y : isThisMonth(), past: span[1] < S().today };
 }
 export function last12() {
   const p = nowParts(), subs = S().subs.filter(inScope);
   return Array.from({ length: 12 }, (_, k) => { const t = Cal.add(p.y, p.m, k - 11); return { ...t, v: total(billed(items(...monthRange(t.y, t.m), subs))), now: k === 11 }; });
+}
+
+/** One month told in a few numbers. */
+export function review(y: number, m: number) {
+  const c = S().set.cal, l = billed(items(...Cal.range(c, y, m))), sum = total(l), p = Cal.add(y, m, -1), before = total(billed(items(...Cal.range(c, p.y, p.m)))), days = [...byDay(l)], cats = new Map<string, number>();
+  for (const i of l) cats.set(i.s.cat, (cats.get(i.s.cat) ?? 0) + i.t);
+  const by = [...l].sort((a, b) => b.t - a.t);
+  return { list: l, sum, before, prev: p, top: by.find(i => i.s.cat !== 'home') ?? by[0], cats: [...cats].sort((a, b) => b[1] - a[1]).slice(0, 5) as [Sub['cat'], number][], busy: days.sort((a, b) => b[1].length - a[1].length || total(b[1]) - total(a[1]))[0] };
 }
 
 export interface Alert { id: string; p: number; s?: Sub; d: number; tone?: 'bad' | 'warn'; push?: boolean; title: string; text: string }
@@ -74,7 +84,7 @@ export function alerts(): Alert[] {
       else if (i.st === 'due') out.push({ id: 'due:' + k, p: 1, s, d: i.d, push: true, title: L(`امروز نوبت ${s.fa} است`, `${s.en} renews today`), text: money(i.amount, i.cur) });
       else if (i.st === 'soon' && s.remind.length && i.d - TODAY <= Math.max(...s.remind)) out.push({ id: 'soon:' + k + ':' + Math.min(...s.remind.filter(r => r >= i.d - TODAY)), p: 2, s, d: i.d, push: true, title: L(`${s.fa}، ${rel(i.d)}`, `${s.en} renews ${rel(i.d)}`), text: money(i.amount, i.cur) + (payOf(s) ? L('، از ', ', from ') + payOf(s) : '') });
     }
-    if (s.trialEnd) { const d = fromISO(s.trialEnd); if (d >= TODAY && d - TODAY <= 7) out.push({ id: 'trial:' + s.id + s.trialEnd, p: 1, s, d, tone: 'warn', push: true, title: L(`دورهٔ رایگان ${s.fa} ${rel(d)} تمام می‌شود`, `${s.en} trial ends ${rel(d)}`), text: L(`بعدش ${money(s.amount, s.cur)} کم می‌شود. نمی‌خواهی؟ الان لغوش کن.`, `Then it costs ${money(s.amount, s.cur)}. Cancel now if you don’t want it.`) }); }
+    if (s.trialEnd) { const d = fromISO(s.trialEnd); if (d >= TODAY && d - TODAY <= 7) out.push({ id: 'trial:' + s.id + s.trialEnd, p: 1, s, d, tone: 'warn', push: true, title: L(`دورهٔ رایگان ${s.fa} ${rel(d)} تمام می‌شود`, `${s.en} trial ends ${rel(d)}`), text: L(`بعدش ${money(myPrice(s), s.cur)} کم می‌شود. نمی‌خواهی؟ الان لغوش کن.`, `Then it costs ${money(myPrice(s), s.cur)}. Cancel now if you don’t want it.`) }); }
     const h = [...s.history].sort((a, b) => a.date < b.date ? 1 : -1)[0];
     if (h && TODAY - fromISO(h.date) <= 45 && TODAY >= fromISO(h.date) && toman(h.new, h.cur) > toman(h.old, h.oldCur)) out.push({ id: 'price:' + s.id + h.date, p: 3, s, d: fromISO(h.date), tone: 'warn', title: L(`${s.fa} گران شد`, `${s.en} went up`), text: L(`از ${money(h.old, h.oldCur)} به ${money(h.new, h.cur)}`, `From ${money(h.old, h.oldCur)} to ${money(h.new, h.cur)}`) });
     if (isZombie(s)) out.push({ id: 'zombie:' + s.id + (s.lastUsed || ''), p: 4, s, d: TODAY, title: L(`هنوز ${s.fa} را لازم داری؟`, `Still need ${s.en}?`), text: L(`${N(idleDays(s))} روز است سراغش نرفته‌ای. لغو یعنی سالی ${tmoney(monthlyOf(s) * 12)} کمتر.`, `Unused for ${idleDays(s)} days. Cancelling saves ${tmoney(monthlyOf(s) * 12)} a year.`) });
