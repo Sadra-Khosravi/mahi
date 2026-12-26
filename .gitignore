@@ -1,0 +1,18 @@
+node_modules
+dist
+dist-*
+*.log
+.DS_Store
+.env*
+# native build output
+android/app/build
+android/build
+android/.gradle
+android/local.properties
+android/app/src/main/assets/public
+android/capacitor-cordova-android-plugins
+ios/App/build
+ios/App/App/public
+ios/DerivedData
+src-tauri/target
+src-tauri/gen

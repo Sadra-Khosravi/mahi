@@ -1,0 +1,13 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../styles.css';
+import { App } from './App';
+import { applyLook } from './theme';
+import { mountSprite } from '../lib/marks';
+import { fontLoad } from '../lib/font';
+import { PREVIEW, S, save } from '../lib/store';
+import { isDesktopApp, isFramed, isPhoneApp } from '../lib/platform';
+
+applyLook(); mountSprite(); if (!PREVIEW) { fontLoad(); if (S().set.onboarded) save(); }
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+if (!PREVIEW && import.meta.env.PROD && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !isPhoneApp() && !isDesktopApp() && !isFramed()) navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {});

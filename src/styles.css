@@ -1,0 +1,142 @@
+@import 'tailwindcss';
+@source './';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fill: var(--fill);
+  --color-fill2: var(--fill2);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-key: var(--key);
+  --color-onkey: var(--onkey);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-fish: #f2552c;
+  --font-sans: var(--font);
+}
+
+@font-face { font-family: 'Vazirmatn'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: 'Vazirmatn'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+2012-206F, U+20AC, U+2212; }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #000);
+  --card: light-dark(#fff, #1c1c1e);
+  --fill: light-dark(#f4f4f6, #1c1c1e);
+  --fill2: light-dark(#e9e9ed, #2f2f32);
+  --ink: light-dark(#0d0d0f, #f5f5f7);
+  --mute: light-dark(#6a6a70, #9d9da4);
+  --faint: light-dark(#c3c3c8, #4d4d52);
+  --line: light-dark(#0000001a, #ffffff1f);
+  --key: light-dark(#0d0d0f, #fff);
+  --onkey: light-dark(#fff, #0d0d0f);
+  --good: light-dark(#117a45, #3ecb82);
+  --bad: light-dark(#c81e2c, #ff7069);
+  --warn: light-dark(#8a5200, #ffb84d);
+  --dim: light-dark(#00000029, #00000094);
+  --font: 'Mahi Own', 'IRANSansX', 'IRANSansXV', 'Vazirmatn', -apple-system, 'Segoe UI', sans-serif;
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[lang='en'] { --font: 'Mahi Own', -apple-system, BlinkMacSystemFont, 'Inter', 'Vazirmatn', 'Segoe UI', sans-serif; }
+
+@layer base {
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; }
+  button, [role='button'], select, summary, a { cursor: pointer; }
+  button { touch-action: manipulation; }
+  :focus-visible { outline: 2.5px solid light-dark(#0a7aff, #4aa3ff); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: #f2552c38; }
+  input, select, textarea { font: inherit; color: inherit; }
+  input[type='search']::-webkit-search-cancel-button { display: none; }
+}
+:lang(en) :is(h1, h2, h3, .tight) { letter-spacing: -.022em; }
+:lang(en) .num, .num:lang(en) { font-variant-numeric: tabular-nums; }
+.scroller { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.scroller::-webkit-scrollbar { display: none; }
+.flip-x:dir(rtl) { transform: scaleX(-1); }
+
+/* A press sinks a little and springs back, everywhere. */
+.press { transition: scale .35s cubic-bezier(.3, 1.6, .5, 1), background-color .15s, opacity .15s; }
+.press:active { scale: .955; transition-duration: .08s; }
+.press:disabled { opacity: .35; }
+
+/* ── Rolling digits ── the shown digit gives the place its width; the strip of ten slides behind it */
+.roll { display: inline-flex; direction: ltr; line-height: 1.25; }
+.roll > span { display: inline-block; white-space: pre; }
+.roll .slot { position: relative; display: inline-block; height: 1.25em; overflow: hidden; vertical-align: top; }
+.roll .slot > i { font-style: normal; visibility: hidden; }
+.roll .col { position: absolute; inset: 0 -1em auto; display: block; }
+.roll .col > i { display: block; height: 1.25em; font-style: normal; text-align: center; }
+
+/* ── The paper calendar ── */
+.pad { position: relative; perspective: 1500px; perspective-origin: 50% 0; touch-action: pan-y; }
+.stack { position: absolute; inset: auto 0 -9px; height: 60px; border-radius: 0 0 26px 26px; background: var(--card); border: 1px solid var(--line); border-top: 0; box-shadow: 0 22px 40px -14px light-dark(#0000002b, #000c), 0 4px 10px light-dark(#0000000d, #0006); }
+.stack::before { content: ''; position: absolute; inset: auto -1px 3px; height: 54px; border-radius: 0 0 25px 25px; border: 1px solid var(--line); border-top: 0; background: var(--card); }
+.stack::after { content: ''; position: absolute; inset: auto -1px 6px; height: 50px; border-radius: 0 0 24px 24px; border: 1px solid var(--line); border-top: 0; background: var(--card); }
+.paper { position: relative; border-radius: 23px; background: var(--card); box-shadow: 0 0 0 1px var(--line); padding: 25px 15px 13px; }
+.rings { position: absolute; inset: -11px 25px auto; z-index: 6; display: flex; justify-content: space-between; pointer-events: none; }
+.day { position: relative; display: grid; place-items: center; width: 100%; height: var(--rh); border-radius: 12px; font-size: 14.5px; font-weight: 500; }
+.day > .n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; line-height: 1; padding-top: 1px; }
+.day.now > .n { background: var(--key); color: var(--onkey); }
+.day.out { color: var(--faint); }
+@media (hover: hover) { button.day:hover > .n:not(.on) { background: var(--fill); } button.day.now:hover > .n { background: var(--key); } }
+.tile { position: relative; display: grid; place-items: center; flex: none; width: var(--s, 42px); height: var(--s, 42px); border-radius: calc(var(--s, 42px) * .27); overflow: hidden; background: #fff; }
+.tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .75px light-dark(#00000024, #ffffff26); }
+.tile > svg:not(.ln) { width: 100%; height: 100%; display: block; fill: #000; }
+.fan { display: block; position: relative; width: 29px; height: 29px; }
+.fan > .tile { position: absolute; inset: 0; box-shadow: 0 1.5px 4px #00000030; }
+.badge { position: absolute; inset-inline-end: -8px; bottom: -6px; display: flex; align-items: center; gap: 1px; height: 15px; min-width: 15px; justify-content: center; padding-inline: 3.5px; border-radius: 8px; background: light-dark(#fff, #3a3a3d); box-shadow: 0 1px 3.5px #0000003b; font-size: 10px; font-weight: 700; line-height: 1; padding-top: 1px; }
+.day.now .badge { background: var(--key); color: var(--onkey); }
+
+/* ── Page curl ── the sheet is cut into strips and each strip hangs from the one above it */
+.curl { position: absolute; inset: 0; z-index: 5; pointer-events: none; transform-style: preserve-3d; }
+.curl .seg3 { position: absolute; inset-inline: 0; top: var(--sh); height: calc(var(--sh) + .6px); transform-origin: 50% 0; transform-style: preserve-3d; will-change: transform; }
+.curl > .seg3 { top: 0; }
+.curl .front, .curl .back { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.curl .front .paper { position: absolute; inset-inline: 0; box-shadow: none; border-radius: 0; }
+.curl .back { transform: rotateX(180deg); }
+.curl .shade { position: absolute; inset: 0; background: #000; opacity: 0; }
+
+/* ── Vaul, toasts, menus ── */
+[data-vaul-drawer-wrapper] { background: var(--bg); min-height: 100%; }
+body:has([data-vaul-drawer][data-state='open']) { background: #000 !important; }
+[data-sonner-toaster] { pointer-events: auto !important; font-family: var(--font) !important; }
+[data-sonner-toast] { direction: inherit; }
+.menu { min-width: 224px; padding: 6px; border-radius: 18px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); box-shadow: 0 0 0 .5px var(--line), 0 18px 50px -8px #0000004d; transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin)); z-index: 60; }
+.menu[data-state='open'] { animation: menu-in .38s cubic-bezier(.2, 1.35, .4, 1); }
+.menu[data-state='closed'] { animation: menu-in .14s ease-in reverse; }
+@keyframes menu-in { from { opacity: 0; transform: scale(.55); } }
+.menu [role^='menuitem'] { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 6px 12px; border-radius: 12px; font-size: 15.5px; outline: none; cursor: pointer; user-select: none; }
+.menu [role^='menuitem'][data-highlighted] { background: light-dark(#0000000f, #ffffff1a); }
+.menu [role='separator'] { height: 1px; margin: 5px 10px; background: var(--line); }
+
+/* Switching light and dark opens like a lens from the button. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* A few bubbles rise when something gets paid. */
+.pop-dot { position: fixed; z-index: 90; pointer-events: none; border-radius: 50%; }
+
+#print { display: none; }
+@media print {
+  body { background: #fff; color: #000; color-scheme: light; }
+  body > *:not(#print) { display: none !important; }
+  #print { display: block; font-size: 11px; }
+  #print table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #print th { padding: 6px; font-weight: 600; }
+  #print td { height: 88px; padding: 5px; border: 1px solid #ccc; vertical-align: top; }
+  #print td p { display: flex; justify-content: space-between; gap: 4px; margin: 1px 0; font-size: 9.500px; }
+  @page { size: A4 landscape; margin: 10mm; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
