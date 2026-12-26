@@ -110,7 +110,8 @@ export function goTo(d: number) {
 }
 export function setCal(cal: Base) {
   const s = S(), [a, b] = Cal.range(s.set.cal, s.y, s.m), p = Cal.parts(s.today >= a && s.today <= b ? s.today : a + 14, cal);
-  setUI({ y: p.y, m: p.m, bubble: null }); setSettings({ cal });
+  const go = () => { setUI({ y: p.y, m: p.m, bubble: null }); setSettings({ cal }); };
+  if (flip && s.tab === 'cal') { haptic('tick'); flip(cal === 'g', () => flushSync(go)); } else go();
 }
 
 /* ── Notices, data, files ── */

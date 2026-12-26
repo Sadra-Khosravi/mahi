@@ -1,6 +1,6 @@
 /* The month (or week) on a sheet of paper with rings on top. */
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, Check, Filter, List, RotateCcw, Rows3, Share } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, Check, Filter, List, RefreshCw, RotateCcw, Rows3, Share } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
@@ -26,7 +26,7 @@ function Fan({ l, n }: { l: Item[]; n: string }) {
 }
 export function MonthPaper({ y, m, live = true }: { y: number; m: number; live?: boolean }) {
   const st = useStore(), [a, b] = monthRange(y, m), start = startOfWeek(a), weeks = Math.ceil((b - start + 1) / 7), by = byDay(items(a, b, shown())), o = weekStart();
-  return <><Head title={<>{mName(m)} <span className="font-normal text-mute">{N(y)}</span></>} away={!isThisMonth()} />
+  return <><Head title={<>{mName(m)} <span className="font-normal text-mute">{N(y)}</span></>} other={otherRange(a, b)} away={!isThisMonth()} />
     <div className="mb-1 grid grid-cols-7 text-center text-[12px] text-mute" aria-hidden>{[0, 1, 2, 3, 4, 5, 6].map(k => <span key={k}>{DAYS1[st.set.lang][(o + k) % 7]}</span>)}</div>
     <div className="grid grid-cols-7" style={{ '--rh': 212 / weeks + 'px' } as React.CSSProperties}>{Array.from({ length: weeks * 7 }, (_, k) => {
       const d = start + k, n = N(Cal.parts(d, st.set.cal).d), l = by.get(d); if (d < a || d > b) return <span key={d} className="day out" aria-hidden>{n}</span>;
@@ -39,15 +39,22 @@ export function MonthPaper({ y, m, live = true }: { y: number; m: number; live?:
 function WeekPaper() {
   const st = useStore(), a = startOfWeek(st.week), by = byDay(items(a, a + 6, shown())), pa = Cal.parts(a, st.set.cal), pb = Cal.parts(a + 6, st.set.cal), t = total(billed([...by.values()].flat()));
   const to = L('تا', 'to'), title = pa.m === pb.m ? isFa() ? `${N(pa.d)} ${to} ${N(pb.d)} ${mName(pa.m)}` : `${mName(pa.m)} ${pa.d} ${to} ${pb.d}` : `${fmtDate(a, { short: true })} ${to} ${fmtDate(a + 6, { short: true })}`;
-  return <><Head title={<span className="text-[17px]">{title}</span>} away={startOfWeek(st.today) !== a} />
+  return <><Head title={<span className="text-[17px]">{title}</span>} other={otherRange(a, a + 6, true)} away={startOfWeek(st.today) !== a} />
     <div className="-mt-1">{Array.from({ length: 7 }, (_, k) => { const d = a + k, l = by.get(d) || []; return <button key={d} type="button" data-day={d} onClick={e => { const c = e.currentTarget.querySelector('[data-c]')!; setUI({ bubble: { day: d, rect: c.getBoundingClientRect() } }); }} aria-label={fmtDate(d, { wd: true }) + (l.length ? ': ' + l.map(i => nameOf(i.s)).join(comma()) : '')} className="flex h-[36px] w-full items-center gap-3 border-t border-line text-start first:border-0">
       <span data-c className={cn('num grid size-[28px] shrink-0 place-items-center rounded-full text-[14px] font-semibold', d === st.today && 'bg-key text-onkey')}>{N(Cal.parts(d, st.set.cal).d)}</span><span className="flex-1 text-[14px] text-mute">{DAYS[st.set.lang][dow(d)]}</span>
       <span className="flex -space-x-1.5 rtl:space-x-reverse">{l.slice(0, 5).map(i => <Tile key={i.s.id} s={i.s} size={25} className={cn('ring-2 ring-card', settled(i) && 'opacity-45')} />)}</span></button>; })}</div>
     <p className="mt-0.5 border-t border-line pt-1.5 text-center text-[13px] text-mute">{L('جمع هفته: ', 'Week total: ')}{tmoney(t)}</p></>;
 }
 
-function Head({ title, away }: { title: React.ReactNode; away: boolean }) {
-  return <div className="flex items-center pb-1.5"><ViewMenu><button type="button" className="press flex min-h-10 items-center gap-1 rounded-xl px-2 text-[19.500px] font-semibold tight"><span aria-live="polite">{title}</span><svg viewBox="0 0 10 6" className="mt-0.5 h-1.5 w-2.5 text-mute" aria-hidden><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="sr-only">{L('نما و فیلتر', 'View and filters')}</span></button></ViewMenu>
+/** The same days in the other calendar: "دسامبر تا ژانویهٔ ۲۰۲۷" under a Jalali month, "آذر تا دی ۱۴۰۵" under a Gregorian one. */
+function otherRange(a: number, b: number, days = false) {
+  const c = S().set.cal === 'j' ? 'g' : 'j', p = Cal.parts(a, c), q = Cal.parts(b, c), to = L(' تا ', ' to '); if (days) return fmtDate(a, { c, short: true }) + to + fmtDate(b, { c, short: true });
+  return (p.m === q.m ? '' : mName(p.m, c) + to) + mName(q.m, c) + ' ' + N(q.y);
+}
+function Head({ title, other, away }: { title: React.ReactNode; other: string; away: boolean }) {
+  const cal = useStore(s => s.set.cal);
+  return <div className="flex items-center pb-1"><span className="min-w-0"><ViewMenu><button type="button" className="press flex min-h-8 items-center gap-1 rounded-xl px-2 text-[19.500px] font-semibold tight"><span aria-live="polite">{title}</span><svg viewBox="0 0 10 6" className="mt-0.5 h-1.5 w-2.5 text-mute" aria-hidden><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="sr-only">{L('نما و فیلتر', 'View and filters')}</span></button></ViewMenu>
+      <button type="button" data-cal onClick={() => { haptic('tick'); setCal(cal === 'j' ? 'g' : 'j'); }} aria-label={(cal === 'j' ? L('رفتن به تقویم میلادی', 'Switch to the Gregorian calendar') : L('رفتن به تقویم شمسی', 'Switch to the Jalali calendar')) + (isFa() ? '، ' : ', ') + other} className="press flex min-h-6 items-center gap-1 rounded-lg px-2 text-[12.500px] text-mute"><RefreshCw className="size-3" strokeWidth={2.4} aria-hidden /><span className="num truncate">{other}</span></button></span>
     <span className="flex-1" />{away && <button type="button" onClick={() => goTo(S().today)} className="press rounded-full bg-fill2 px-2.5 py-1 text-[12.500px] font-semibold">{L('امروز', 'Today')}</button>}
     <button type="button" data-step="-1" onClick={() => step(-1)} aria-label={L('قبلی', 'Previous')} className="press grid size-10 place-items-center text-mute"><ChevronLeft className="flip-x size-[23px]" strokeWidth={1.9} /></button>
     <button type="button" data-step="1" onClick={() => step(1)} aria-label={L('بعدی', 'Next')} className="press -me-2 grid size-10 place-items-center text-mute"><ChevronRight className="flip-x size-[23px]" strokeWidth={1.9} /></button></div>;
@@ -76,9 +83,9 @@ export function Paper() {
   useEffect(() => { onFlip(turner.flip); return () => { turner.stop(); onFlip(null); }; }, [turner]);
   /* Pulling the page sideways turns it under the finger. */
   const drag = useRef<{ x: number; y: number; t: Turning | null; fwd: boolean; id: number; at: number } | null>(null), WIDTH = 230;
-  const down = (e: React.PointerEvent) => { if (e.button === 0 && !(e.target as Element).closest('.menu')) drag.current = { x: e.clientX, y: e.clientY, t: null, fwd: true, id: e.pointerId, at: 0 }; };
+  const down = (e: React.PointerEvent) => { if (e.button === 0 && !(e.target as Element).closest(e.pointerType === 'mouse' ? '.menu, [aria-haspopup=menu]' : '.menu')) drag.current = { x: e.clientX, y: e.clientY, t: null, fwd: true, id: e.pointerId, at: 0 }; };
   const move = (e: React.PointerEvent) => {
-    const g = drag.current; if (!g || g.id !== e.pointerId) return; const dx = e.clientX - g.x, ahead = dx * (isFa() ? 1 : -1);
+    const g = drag.current; if (!g || g.id !== e.pointerId) return; if (!e.buttons && !g.t) { drag.current = null; return; } const dx = e.clientX - g.x, ahead = dx * (isFa() ? 1 : -1);
     if (!g.t) {
       if (Math.abs(dx) < 11 || Math.abs(dx) < Math.abs(e.clientY - g.y) * 1.3) return; pad.current!.setPointerCapture(e.pointerId); g.fwd = ahead > 0;
       const was = { y: S().y, m: S().m, week: S().week }, wk = S().set.mode === 'week', to = wk ? null : Cal.add(was.y, was.m, g.fwd ? 1 : -1), w = was.week + (g.fwd ? 7 : -7), wp = Cal.parts(startOfWeek(w) + 3, S().set.cal);

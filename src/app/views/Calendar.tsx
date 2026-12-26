@@ -2,13 +2,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDownUp, Bell, Check, ChevronDown, Pencil, Plus, Search, SkipForward, X } from 'lucide-react';
 import { useState } from 'react';
 import { dow, fromISO } from '../../lib/engine';
-import { L, N, TOM, cycleName, dayLine, mName, money, nameOf, nf, rel, tmoney, fmtDate, DAYS, isFa } from '../../lib/format';
+import { L, N, cycleName, dayLine, mName, money, nameOf, nf, rel, tmoney, fmtDate, DAYS, isFa } from '../../lib/format';
 import { clearDemo, editDraft, openAlerts, openSheet, pay, skip } from '../../lib/actions';
 import { alerts, billed, byDay, filterOn, heroData, isThisMonth, items, monthRange, settled, shown, total, unseen } from '../../lib/select';
 import { S, setSettings, setUI, useStore } from '../../lib/store';
 import type { Item } from '../../lib/types';
 import { cn } from '../../lib/cn';
-import { Btn, CheckDot, Empty, Fish, Hold, IconBtn, Rolling, SPRING, SwipeRow, Tile, bubbles, comma } from '../ui/kit';
+import { Btn, CheckDot, Empty, Fish, Hold, IconBtn, Rolling, SPRING, SwipeRow, Tile, Tom, bubbles, comma } from '../ui/kit';
 import { Paper } from '../ui/Paper';
 import { focusSearch } from './Subs';
 
@@ -19,7 +19,7 @@ export function ItemRow({ i, inset, dateless }: { i: Item; inset?: boolean; date
     <div data-row={`${i.s.id}-${i.d}`}><SwipeRow onOpen={() => openSheet({ name: 'sub', id: i.s.id })} start={{ label: paid ? L('نشده', 'Unpaid') : L('پرداخت', 'Paid'), icon: <Check />, color: '#1f9d57', run: doPay }} end={{ label: i.st === 'skip' ? L('برگردان', 'Restore') : L('رد کن', 'Skip'), icon: <SkipForward />, color: '#8b8b92', run: () => skip(i.s.id, i.d) }}>
       <span className={cn('relative', inset && 'ms-3')}><Tile s={i.s} size={inset ? 36 : 44} className={cn(i.st === 'skip' && 'opacity-40')} />{paid && <CheckDot className="absolute -end-1 -bottom-1 ring-2 ring-bg" />}</span>
       <span className="min-w-0 flex-1"><b className="block truncate text-[16.500px] font-semibold">{nameOf(i.s)}</b><span className="block truncate text-[14px] text-mute">{sub}</span></span>
-      <span className="shrink-0 text-end"><b className={cn('num block text-[16px] font-semibold', settled(i) && 'text-mute')}>{i.cur === 'IRT' ? nf(i.amount) : money(i.amount, i.cur)}</b><span className="num block text-[12.500px] text-mute">{i.cur === 'IRT' ? TOM() : tmoney(i.t)}</span></span>
+      <span className="shrink-0 text-end"><b className={cn('num block text-[16px] font-semibold', settled(i) && 'text-mute')}>{money(i.amount, i.cur)}</b>{i.cur !== 'IRT' && <span className="num block text-[12.500px] text-mute">{tmoney(i.t)}</span>}</span>
     </SwipeRow></div></Hold>;
 }
 /* Several renewals on one day travel as one row, and open into their own rows. */
@@ -28,7 +28,7 @@ function DayGroup({ l }: { l: Item[] }) {
   return <div><button type="button" aria-expanded={open} onClick={() => set(!open)} className="flex w-full items-center gap-3.5 py-2.5 text-start active:opacity-60">
     <span className="relative size-11 shrink-0">{[...l.slice(0, 3)].map((i, j) => ({ i, j })).reverse().map(({ i, j }) => <motion.span key={i.s.id} className="absolute" initial={false} animate={open ? { x: 0, y: 0, scale: .86 - j * .1, opacity: j ? 0 : 1 } : { x: isFa() ? 1 - j * 4 : j * 4 - 1, y: -j * 3 + 2, scale: .88 - j * .07, opacity: 1 }} transition={SPRING}><Tile s={i.s} size={44} className="shadow-[0_1px_4px_#00000033]" /></motion.span>)}</span>
     <span className="min-w-0 flex-1"><b className="block text-[16.500px] font-semibold">{L(`${N(l.length)} اشتراک`, `${l.length} subscriptions`)}</b><span className="block text-[14px] text-mute">{dayLine(d)}</span></span>
-    <span className="text-end"><b className="num block text-[16px] font-semibold">{nf(Math.round(total(billed(l))))}</b><span className="block text-[12.500px] text-mute">{TOM()}</span></span>
+    <span className="text-end"><b className="num block text-[16px] font-semibold">{tmoney(total(billed(l)))}</b></span>
     <motion.span animate={{ rotate: open ? 180 : 0 }} transition={SPRING} className="text-faint"><ChevronDown className="size-5" /></motion.span></button>
     <AnimatePresence initial={false}>{open && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING} className="overflow-hidden">{l.map((i, k) => <motion.div key={i.s.id} initial={{ y: -22 * (k + 1) }} animate={{ y: 0 }} transition={SPRING}><ItemRow i={i} inset dateless /></motion.div>)}</motion.div>}</AnimatePresence></div>;
 }
@@ -61,7 +61,7 @@ export function CalendarView() {
       <h1 className="flex items-center gap-1.5 text-[17px] font-semibold"><Fish className="flip-x size-[22px]" />{L('ماهی', 'Mahi')}</h1>
       <IconBtn label={L('اعلان‌ها', 'Notifications') + (n ? L(`، ${N(n)} تازه`, `, ${n} new`) : '')} onClick={() => openAlerts(alerts().map(a => a.id))}><Bell strokeWidth={1.9} />{n > 0 && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="num absolute end-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#d92f1c] px-1 pt-px text-[11px] leading-none font-bold text-white ring-2 ring-bg">{N(n)}</motion.span>}</IconBtn></header>
     <div className="lg:grid lg:grid-cols-[430px_1fr] lg:items-start lg:gap-8"><div className="lg:sticky lg:top-0"><button type="button" onClick={() => setUI({ hero: hero === 'left' ? 'paid' : hero === 'paid' ? 'total' : 'left' })} className="press mx-auto mt-3 block rounded-2xl px-4 py-1 text-center" aria-live="polite">
-      <span className="flex items-baseline justify-center gap-1.5 text-[46px] leading-none font-bold tight"><Rolling text={nf(Math.round(v))} /><small className="text-[17px] font-semibold tracking-normal text-mute">{TOM()}</small></span>
+      <span className="flex items-baseline justify-center gap-1.5 text-[46px] leading-none font-bold tight"><Rolling text={nf(Math.round(v))} /><small className="text-[17px] font-semibold tracking-normal text-mute"><Tom /></small></span>
       <AnimatePresence mode="wait" initial={false}><motion.span key={cap} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .16 }} className="mt-1 block text-[14.500px] text-mute">{cap}</motion.span></AnimatePresence></button>
     <div className="mx-6 mt-7"><Paper /></div></div>
     <div className="mt-9 lg:mt-8">{set.mode === 'list' ? <Agenda /> : <Upcoming />}

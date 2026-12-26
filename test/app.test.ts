@@ -83,6 +83,6 @@ describe('files', () => {
 test('clearing the samples keeps what the person added', () => { useStore.setState({ subs: demoSubs(T) }); const s = add({ id: '' }); A.clearDemo(); expect(S().subs.map(x => x.id)).toEqual([s.id]); });
 test('the catalog is complete', () => {
   expect(new Set(CATALOG.map(c => c.id)).size).toBe(CATALOG.length); expect(CATALOG.length).toBeGreaterThanOrEqual(60);
-  for (const c of CATALOG) { expect(c.fa && c.en, c.id).toBeTruthy(); expect(c.plans.length, c.id).toBeGreaterThan(0); for (const p of c.plans) expect(p.price > 0 || c.plans.length === 1, c.id).toBe(true); }   // free services have one plan with no price, and the form asks for the amount
+  for (const c of CATALOG) { expect(c.fa && c.en, c.id).toBeTruthy(); expect(c.plans.length, c.id).toBeGreaterThan(0); for (const p of c.plans) expect(p.price >= 0 && 'wmqhy'.includes(p.cycle), c.id).toBe(true); }   // a price of 0 makes the form ask for the amount
 });
 test('the sample month looks right on any day of the year', () => { for (let d = T; d < T + 366; d += 7) { useStore.setState({ today: d, subs: demoSubs(d) }); const p = Cal.parts(d, 'j'); expect(billed(items(...monthRange(p.y, p.m))).length).toBeGreaterThan(12); } });

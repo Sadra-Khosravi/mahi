@@ -5,7 +5,7 @@ import { ContextMenu, Switch as RSwitch } from 'radix-ui';
 import { useEffect, useId, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { L, isFa, nameOf } from '../../lib/format';
+import { L, TOM, isFa, nameOf } from '../../lib/format';
 import { MARK, inkOn, logoOf } from '../../lib/marks';
 import { haptic } from '../../lib/platform';
 import { cn } from '../../lib/cn';
@@ -32,6 +32,9 @@ export function Tile({ s, size = 42, className, style }: { s: { svc?: string | n
     {Icon ? <span style={{ width: size * .56, height: size * .56 }} className="[&>svg]:size-full"><Icon strokeWidth={2.2} className="ln" /></span> : <b style={{ fontSize: size * ([...letter].length > 1 ? .36 : .46), lineHeight: 1 }}>{letter || '؟'}</b>}
   </span>;
 }
+
+/** The unit beside a number that stands in its own element, drawn as the toman sign in Persian. */
+export const Tom = () => <span className="toman">{TOM()}</span>;
 
 /** A number whose digits roll to their new place. Works with Persian digits, always laid out left to right. */
 export function Rolling({ text, className }: { text: string; className?: string }) {

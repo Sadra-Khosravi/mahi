@@ -1,5 +1,4 @@
-/* The person's own copy of IRANSansX.
-   It is a paid typeface, so Mahi never ships it: an installed copy is used by itself, or the person picks the file.
+/* A font the person picks for the whole app.
    Files stay on this device under their own key and are never part of a backup. */
 import { create } from 'zustand';
 import { L } from './format';
@@ -10,7 +9,6 @@ interface Own { name: string; weight: string; data: string }
 export const useFont = create<{ own: Own[] }>()(() => ({ own: [] }));
 
 const width = (font: string, w = 400) => { const x = document.createElement('canvas').getContext('2d')!; x.font = `${w} 60px ${font}`; return x.measureText('ماهی چند؟ Mahi').width; };
-export const fontInstalled = () => ['IRANSansX', 'IRANSansXV', 'IRANSansX FaNum', 'IRANSansXFaNum'].some(n => width(`"${n}", monospace`) !== width('monospace') && width(`"${n}", serif`) !== width('serif'));
 
 async function use(list: Own[]) {
   const faces = await Promise.all(list.map(f => new FontFace(FAMILY, Uint8Array.from(atob(f.data), c => c.charCodeAt(0)), { weight: f.weight }).load()));

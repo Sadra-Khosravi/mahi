@@ -6,12 +6,12 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Cal } from '../../lib/engine';
-import { L, N, fmtDate, money, nameOf, nf, tmoney, TOM } from '../../lib/format';
+import { L, N, fmtDate, money, nameOf, nf, tmoney } from '../../lib/format';
 import { openSheet } from '../../lib/actions';
 import { billed, items, total } from '../../lib/select';
 import { setUI, useStore } from '../../lib/store';
 import { cn } from '../../lib/cn';
-import { CheckDot, Tile, comma, useEsc } from './kit';
+import { CheckDot, Tile, Tom, comma, useEsc } from './kit';
 
 const R = 23, GAP = 2, ROUND = 18, NECK = 30, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), mix = (a: number, b: number, p: number) => a + (b - a) * p;
 
@@ -60,7 +60,7 @@ function Body({ day, rect, open, gone }: { day: number; rect: DOMRect; open: boo
     <motion.div ref={box} role="dialog" aria-modal aria-label={fmtDate(day, { wd: true })} tabIndex={-1} className="scroller absolute max-w-full px-[17px] outline-none"
       style={{ left: x0, width: x1 - x0, maxHeight: max, ...(above ? { bottom: innerHeight - (cy - R - GAP) } : { top: cy + R + GAP }), opacity: seen, y: lift }}
       onKeyDown={e => { if (e.key !== 'Tab') return; const f = [...box.current!.querySelectorAll<HTMLElement>('button')], i = f.indexOf(document.activeElement as HTMLElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus(); }}>
-      <div className="flex min-h-[50px] items-center justify-between gap-3 border-b border-line text-[16.500px] font-semibold"><span>{fmtDate(day)}</span>{list.length ? <b className="num text-[17.500px] font-semibold">{nf(Math.round(t))} <small className="text-[12px] font-medium text-mute">{TOM()}</small></b> : <span className="text-[14px] font-medium text-mute">{fmtDate(day, { c: useStore.getState().set.cal === 'j' ? 'g' : 'j' })}</span>}</div>
+      <div className="flex min-h-[50px] items-center justify-between gap-3 border-b border-line text-[16.500px] font-semibold"><span>{fmtDate(day)}</span>{list.length ? <b className="num text-[17.500px] font-semibold">{nf(Math.round(t))} <small className="text-[12px] font-medium text-mute"><Tom /></small></b> : <span className="text-[14px] font-medium text-mute">{fmtDate(day, { c: useStore.getState().set.cal === 'j' ? 'g' : 'j' })}</span>}</div>
       <div className="py-1.5">{list.map(i => <button key={i.s.id} type="button" onClick={() => openSheet({ name: 'sub', id: i.s.id })} className="flex min-h-[46px] w-full items-center gap-3 text-start active:opacity-50">
         <span className="relative">{<Tile s={i.s} size={30} />}{i.st === 'done' && <CheckDot className="absolute -end-1.5 -bottom-1 size-[15px] ring-2 ring-[light-dark(#fff,#2c2c2e)] [&>svg]:size-2.5" />}</span>
         <span className={cn('min-w-0 flex-1 truncate text-[16px]', i.st === 'skip' && 'text-mute line-through')}>{nameOf(i.s)}{i.st === 'late' && <span className="text-[13px] text-bad">{comma()}{L('عقب‌افتاده', 'overdue')}</span>}</span>

@@ -17,12 +17,13 @@ export const pct = (n: number) => nf(n) + (isFa() ? '٪' : '%');
 export const TOM = () => L('تومان', 'toman');
 export const curName = (c: Cur) => c === 'IRT' ? TOM() : c === 'USD' ? L('دلار', 'USD') : L('یورو', 'EUR');
 export const money = (a: number, c: Cur) => {
-  if (c === 'IRT') return nf(Math.round(a)) + ' ' + TOM();
+  if (c === 'IRT') return tmoney(a);
   const v = a.toLocaleString(isFa() ? 'fa-IR' : 'en-US', { minimumFractionDigits: a % 1 ? 2 : 0, maximumFractionDigits: 2 });
   return isFa() ? v + ' ' + curName(c) : (c === 'USD' ? '$' : '€') + v;
 };
 export const toman = (a: number, c: Cur) => a * (c === 'USD' ? S().set.usd : c === 'EUR' ? S().set.eur : 1);
-export const tmoney = (n: number) => nf(Math.round(n)) + ' ' + TOM();
+/** The no-break space keeps the unit with its number, and tells the font to draw the toman sign. */
+export const tmoney = (n: number) => nf(Math.round(n)) + '\u00a0' + TOM();
 /** Short form for axes and tight spots */
 export const short = (n: number) => n >= 1e9 ? nf(n / 1e9, 1) + L(' میلیارد', 'B') : n >= 1e6 ? nf(n / 1e6, n < 1e8 ? 1 : 0) + L(' میلیون', 'M') : n >= 1e3 ? nf(n / 1e3) + L(' هزار', 'K') : nf(n);
 
@@ -50,7 +51,7 @@ export const rel = (d: number) => {
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** «فردا، ۶ دی» in lists: a word for the near days, the weekday for the rest */
 export const dayLine = (d: number) => { const n = d - S().today; return (Math.abs(n) <= 1 ? cap(rel(d)) : DAYS[S().set.lang][dow(d)]) + L('، ', ', ') + fmtDate(d, { short: true }); };
-export const cycleName = (s: Pick<Sub, 'cycle' | 'every'>) => s.cycle === 'c' ? L('هر ' + N(s.every) + ' روز', 'Every ' + s.every + ' days') : ({ w: L('هفتگی', 'Weekly'), m: L('ماهانه', 'Monthly'), q: L('سه‌ماهه', 'Every 3 months'), y: L('سالانه', 'Yearly') })[s.cycle];
+export const cycleName = (s: Pick<Sub, 'cycle' | 'every'>) => s.cycle === 'c' ? L('هر ' + N(s.every) + ' روز', 'Every ' + s.every + ' days') : ({ w: L('هفتگی', 'Weekly'), m: L('ماهانه', 'Monthly'), q: L('سه‌ماهه', 'Every 3 months'), h: L('شش‌ماهه', 'Every 6 months'), y: L('سالانه', 'Yearly') })[s.cycle];
 export const nameOf = (s: { fa: string; en: string }) => L(s.fa, s.en);
 export const catName = (c: CatKey) => L(CATS[c].fa, CATS[c].en);
 export const catVar = (c: CatKey) => `light-dark(${CATS[c].l},${CATS[c].d})`;

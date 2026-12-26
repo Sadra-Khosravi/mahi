@@ -59,7 +59,7 @@ export const todayJDN = () => { const n = new Date(); return g2d(n.getFullYear()
 /* Renewal dates of a subscription between two days, both included.
    Month-based cycles are always counted from the anchor, so "the 31st" falls back to the
    last day of a short month and returns to the 31st afterwards. */
-export const STEP: Record<string, number> = { m: 1, q: 3, y: 12 };
+export const STEP: Record<string, number> = { m: 1, q: 3, h: 6, y: 12 };
 type Repeats = Pick<Sub, 'anchor' | 'cycle' | 'every' | 'base' | 'cancelledAt' | 'trialEnd' | 'pauses'>;
 export function occurrences(s: Repeats, from: number, to: number): number[] {
   const out: number[] = [], anchor = fromISO(s.anchor);
@@ -85,7 +85,7 @@ export function occurrences(s: Repeats, from: number, to: number): number[] {
   return out;
 }
 /* Average number of renewals in one month. */
-export const perMonth = (s: { cycle: Cycle; every: number }): number => ({ w: 365.2425 / 7 / 12, m: 1, q: 1 / 3, y: 1 / 12 } as Record<string, number>)[s.cycle] ?? 30.436875 / Math.max(1, s.every || 30);
+export const perMonth = (s: { cycle: Cycle; every: number }): number => ({ w: 365.2425 / 7 / 12, m: 1, q: 1 / 3, h: 1 / 6, y: 1 / 12 } as Record<string, number>)[s.cycle] ?? 30.436875 / Math.max(1, s.every || 30);
 /* What it cost on a given day, read back through the price log. */
 export function priceAt(s: Pick<Sub, 'amount' | 'cur' | 'history'>, jdn: number): { amount: number; cur: Cur } {
   let v = { amount: s.amount, cur: s.cur };

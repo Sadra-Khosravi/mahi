@@ -1,6 +1,6 @@
 export type Base = 'j' | 'g';
 export type Cur = 'IRT' | 'USD' | 'EUR';
-export type Cycle = 'w' | 'm' | 'q' | 'y' | 'c';
+export type Cycle = 'w' | 'm' | 'q' | 'h' | 'y' | 'c';
 export type CatKey = 'fun' | 'ai' | 'work' | 'shop' | 'net' | 'learn' | 'home' | 'other';
 export type Status = 'active' | 'trial' | 'paused' | 'cancelled';
 /** done: paid or charged by itself · skip · late: manual and past due · due: today · soon */

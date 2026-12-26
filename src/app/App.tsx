@@ -18,7 +18,7 @@ import { InsightsView } from './views/Insights';
 import { SettingsView } from './views/Settings';
 import { SheetHost } from './sheets/Host';
 import { DayBubble } from './ui/DayBubble';
-import { Autopilot, StatusBar } from './preview';
+import { StatusBar } from './preview';
 
 const ORDER: Tab[] = ['cal', 'subs', 'ins', 'set'];
 function TabBar() {
@@ -54,7 +54,7 @@ export function App() {
     <div data-vaul-drawer-wrapper className="h-dvh overflow-hidden">{PREVIEW && <StatusBar />}
       <main ref={main} className="scroller h-full"><AnimatePresence mode="popLayout" initial={false} custom={way}><motion.div key={tab} custom={way} variants={{ in: (d: number) => ({ opacity: 0, x: d * 36 }), on: { opacity: 1, x: 0 }, out: (d: number) => ({ opacity: 0, x: d * -36 }) }} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 460, damping: 40 }} className={cn('mx-auto w-full max-w-[440px]', { cal: 'lg:max-w-[960px]', ins: 'lg:max-w-[900px]', subs: 'lg:max-w-[600px]', set: 'lg:max-w-[560px]' }[tab], 'pb-[calc(110px+var(--bottom))]', PREVIEW ? 'pt-[54px]' : 'pt-[calc(8px+var(--top))]')}><View /></motion.div></AnimatePresence></main>
       <TabBar /></div>
-    <DayBubble /><SheetHost />{PREVIEW && <Autopilot />}
+    <DayBubble /><SheetHost />
     <Toaster dir={set.lang === 'fa' ? 'rtl' : 'ltr'} theme={document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'} position={sheets.length ? 'top-center' : 'bottom-center'} offset={sheets.length ? 16 : 92} mobileOffset={sheets.length ? { top: 'calc(12px + var(--top))' } : { bottom: 'calc(88px + var(--bottom))' }} visibleToasts={1} toastOptions={{ classNames: { toast: '!rounded-[18px] !border-0 !bg-[light-dark(#1c1c1e,#f5f5f7)] !text-[light-dark(#fff,#0d0d0f)] !text-[15px] !font-medium !min-h-[52px] !shadow-[0_14px_40px_-10px_#0007]', actionButton: '!bg-transparent !text-[15px] !font-semibold !text-[light-dark(#7cc4ff,#0a63c9)] !h-9 !px-2' } }} />
   </Direction.Provider></MotionConfig>;
 }

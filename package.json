@@ -1,7 +1,7 @@
 {
   "name": "mahi",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Mahi (ماهی): a Persian and English subscription calendar for web, Windows, Android and iOS.",
   "dependencies": {

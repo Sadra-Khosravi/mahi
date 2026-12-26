@@ -44,7 +44,7 @@ export function cleanSub(r: any): Sub | null {
   return {
     id: /^[\w-]{1,40}$/.test(r.id) ? r.id : uid(), svc: Object.hasOwn(CAT_BY_ID, r.svc) ? r.svc : null,
     fa: str(r.fa, 60) || str(r.en, 60) || '؟', en: str(r.en, 60) || str(r.fa, 60) || '?', color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#5b6b73', glyph: str(r.glyph, 24),
-    amount: posNum(r.amount), cur: cur(r.cur), cycle: one(r.cycle, ['w', 'm', 'q', 'y', 'c'] as const, 'm'), every: Math.max(1, Math.min(3650, Math.round(posNum(r.every)) || 30)),
+    amount: posNum(r.amount), cur: cur(r.cur), cycle: one(r.cycle, ['w', 'm', 'q', 'h', 'y', 'c'] as const, 'm'), every: Math.max(1, Math.min(3650, Math.round(posNum(r.every)) || 30)),
     anchor: r.anchor, base: r.base === 'g' ? 'g' : 'j', pay: str(r.pay, 40), last4: /^\d{4}$/.test(r.last4) ? r.last4 : '',
     cat: Object.hasOwn(CATS, r.cat) ? r.cat : 'other', notes: str(r.notes, 500), auto: r.auto !== false, trialEnd: iso(r.trialEnd),
     remind: arr(r.remind).filter(n => [1, 3, 7].includes(n)), created: iso(r.created) || toISO(todayJDN()), lastUsed: iso(r.lastUsed), cancelledAt: iso(r.cancelledAt),
@@ -80,7 +80,7 @@ export function demoSubs(today: number, usd = DEFAULTS.usd, en = false): Sub[] {
     mk('rent', 0, 1, { auto: false, pay: en ? 'Saman Bank' : 'بانک سامان', last4: '7781', remind: [3, 7], lastUsed: null }),
     mk('building', 0, 3, { auto: false, created: ago(Math.min(420, t.d + 20)), lastUsed: null }),
     mk('filimo', 0, 4), mk('icloud', 1, 6, { base: 'g' }), mk('shatel', 0, 9),
-    mk('spotify', 0, 12, { lastUsed: ago(0) }), mk('chatgpt', 1, 14, { lastUsed: ago(1) }),
+    mk('spotify', 1, 12, { lastUsed: ago(0) }), mk('chatgpt', 1, 14, { lastUsed: ago(1) }),
     mk('snappplus', 0, 17), mk('telegram', 0, 17), mk('taaghche', 0, 17, { lastUsed: ago(83) }),
     mk('netflix', 1, 20, { history: [{ date: ago(24), old: 17.99, new: 19.99, cur: 'USD', oldCur: 'USD' }] }),
     mk('loan', 0, 22, { auto: false, pay: en ? 'Bank Melli' : 'بانک ملی', last4: '2290', lastUsed: null }),
