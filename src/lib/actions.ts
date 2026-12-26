@@ -110,7 +110,7 @@ export function setCal(cal: Base) {
 export const openAlerts = (ids: string[]) => { openSheet({ name: 'alerts' }); setTimeout(() => setSettings({ seen: [...new Set([...S().set.seen, ...ids])].slice(-300) }), 1200); };
 const fresh = (): Partial<Settings> => S().set.budget === DEFAULTS.budget ? { budget: 0 } : {};                       // the sample limit leaves with the sample data
 export const clearDemo = () => { act(l => l.filter(s => !s.id.startsWith('demo-')), L('نمونه‌ها پاک شد', 'Sample data cleared'), { demo: false, onboarded: true, ...fresh() }); };
-export const addDemo = () => act(l => [...l.filter(s => !s.id.startsWith('demo-')), ...demoSubs(S().today, S().set.usd)], L('دادهٔ نمونه اضافه شد', 'Sample data added'), { demo: true });
+export const addDemo = () => act(l => [...l.filter(s => !s.id.startsWith('demo-')), ...demoSubs(S().today, S().set.usd, S().set.lang === 'en')], L('دادهٔ نمونه اضافه شد', 'Sample data added'), { demo: true });
 export const wipe = () => { setUI({ sheets: [] }); act(() => [], L('همه چیز پاک شد', 'Everything deleted'), { demo: false }); clearPhone(); };
 export function finishSetup(drafts: Draft[]) {
   change(l => [...l.filter(s => !s.id.startsWith('demo-')), ...drafts.map(d => cleanSub({ ...d, id: uid() })!)], { demo: false, onboarded: true, ...fresh() });

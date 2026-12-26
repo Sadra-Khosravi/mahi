@@ -114,7 +114,7 @@
 body:has([data-vaul-drawer][data-state='open']) { background: #000 !important; }
 [data-sonner-toaster] { pointer-events: auto !important; font-family: var(--font) !important; }
 [data-sonner-toast] { direction: inherit; }
-.menu { min-width: 224px; padding: 6px; border-radius: 18px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); box-shadow: 0 0 0 .5px var(--line), 0 18px 50px -8px #0000004d; transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin)); z-index: 60; }
+.menu { min-width: 224px; padding: 6px; border-radius: 18px; background: light-dark(#fff, #2a2a2d); box-shadow: 0 0 0 .5px var(--line), 0 18px 50px -8px #0000004d; transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin)); z-index: 60; }
 .menu[data-state='open'] { animation: menu-in .38s cubic-bezier(.2, 1.35, .4, 1); }
 .menu[data-state='closed'] { animation: menu-in .14s ease-in reverse; }
 @keyframes menu-in { from { opacity: 0; transform: scale(.55); } }

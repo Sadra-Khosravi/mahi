@@ -3,6 +3,8 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from '
 import { Building2, Check, Dumbbell, Globe, House, Landmark, Languages, Server, ShieldCheck } from 'lucide-react';
 import { ContextMenu, Switch as RSwitch } from 'radix-ui';
 import { useEffect, useId, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { L, isFa, nameOf } from '../../lib/format';
 import { MARK, inkOn, logoOf } from '../../lib/marks';
 import { haptic } from '../../lib/platform';
@@ -16,6 +18,12 @@ export const Fish = ({ className, color = '#F2552C' }: { className?: string; col
 );
 
 const LINE: Record<string, ComponentType<{ strokeWidth?: number; className?: string }>> = { gym: Dumbbell, language: Languages, rent: House, loan: Landmark, building: Building2, vpn: ShieldCheck, domain: Globe, hosting: Server };
+/** The drawn icon of rent, gym and the like as SVG text, for pictures made on a canvas. */
+export function lineSVG(svc: string | null, color: string): string | null {
+  const Icon = LINE[svc ?? '']; if (!Icon) return null;
+  const box = document.createElement('div'), root = createRoot(box); flushSync(() => root.render(<Icon strokeWidth={2.2} />)); const svg = box.innerHTML; root.unmount();
+  return svg.replace('<svg', `<svg style="color:${color}"`);
+}
 export function Tile({ s, size = 42, className, style }: { s: { svc?: string | null; id?: string; fa: string; en: string; color: string; glyph: string }; size?: number; className?: string; style?: CSSProperties }) {
   const logo = logoOf(s), Icon = LINE[s.svc ?? s.id ?? ''], css = { '--s': size + 'px', ...style } as CSSProperties;
   if (logo) return <span className={cn('tile', className)} style={css} aria-hidden><svg viewBox="0 0 48 48"><use href={'#l-' + logo} /></svg></span>;

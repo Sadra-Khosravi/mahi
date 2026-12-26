@@ -31,14 +31,14 @@ export const buildJSON = () => JSON.stringify({ app: 'mahi', ...dataOf(S()) }, n
 
 export const cardText = () => { const l = billed(items(...monthRange())), c = L('، ', ', '); return [`${L('اشتراک‌های', 'Subscriptions in')} ${mName(S().m)} ${N(S().y)}: ${tmoney(total(l))}`, ...l.map(i => '• ' + [nameOf(i.s), fmtDate(i.d), money(i.amount, i.cur)].join(c)), L('با ماهی', 'Made with Mahi')].join('\n'); };
 
-const logoImage = (id: string | null) => id ? new Promise<HTMLImageElement | null>(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(logoSVG(id)); }) : Promise.resolve(null);
+const picture = (svg: string | null) => svg ? new Promise<HTMLImageElement | null>(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg); }) : Promise.resolve(null);
 
 /** The month as a picture: a white page with the calendar's rings on top. */
-export async function cardPNG(): Promise<Blob> {
+export async function cardPNG(line: (svc: string | null, color: string) => string | null): Promise<Blob> {
   await document.fonts.ready;
   const l = billed(items(...monthRange())), top = l.slice(0, 7), more = l.length - top.length;
   const W = 1080, P = 72, row = 116, H = 560 + top.length * row + (more ? 84 : 0) + 130, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d')!, rtl = isFa(), fam = getComputedStyle(document.body).fontFamily, marks = await Promise.all(top.map(i => logoImage(logoOf(i.s))));
+  const x = c.getContext('2d')!, rtl = isFa(), fam = getComputedStyle(document.body).fontFamily, marks = await Promise.all(top.map(i => { const id = logoOf(i.s); return picture(id && logoSVG(id)); })), lines = await Promise.all(top.map(i => logoOf(i.s) ? null : picture(line(i.s.svc, inkOn(i.s.color)))));
   const box = (X: number, Y: number, w: number, h: number, r: number, f: string) => { x.fillStyle = f; x.beginPath(); x.roundRect(X, Y, w, h, r); x.fill(); };
   const txt = (t: string, v: number, y: number, size: number, w: number, f: string, a: 'start' | 'end' | 'center' = 'start') => { x.font = `${w} ${size}px ${fam}`; x.fillStyle = f; x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = a; x.fillText(t, rtl && a !== 'center' ? W - v : v, y); };
   box(0, 0, W, H, 0, '#f2f2f4');
@@ -50,7 +50,7 @@ export async function cardPNG(): Promise<Blob> {
   x.fillStyle = '#ececef'; x.fillRect(P + 32, 408, W - 2 * P - 64, 2);
   top.forEach((i, k) => {
     const y = 448 + k * row + row / 2, tx = rtl ? W - P - 32 - 80 : P + 32, m = marks[k];
-    x.save(); x.beginPath(); x.roundRect(tx, y - 40, 80, 80, 23); x.clip(); if (m) { x.fillStyle = '#fff'; x.fillRect(tx, y - 40, 80, 80); x.drawImage(m, tx, y - 40, 80, 80); } else { x.fillStyle = i.s.color; x.fillRect(tx, y - 40, 80, 80); x.fillStyle = inkOn(i.s.color); x.font = `800 40px ${fam}`; x.textAlign = 'center'; x.fillText([...nameOf(i.s)][0] || '؟', tx + 40, y + 14); } x.restore();
+    x.save(); x.beginPath(); x.roundRect(tx, y - 40, 80, 80, 23); x.clip(); if (m) { x.fillStyle = '#fff'; x.fillRect(tx, y - 40, 80, 80); x.drawImage(m, tx, y - 40, 80, 80); } else { x.fillStyle = i.s.color; x.fillRect(tx, y - 40, 80, 80); if (lines[k]) x.drawImage(lines[k], tx + 18, y - 22, 44, 44); else { x.fillStyle = inkOn(i.s.color); x.font = `800 40px ${fam}`; x.textAlign = 'center'; x.fillText([...nameOf(i.s)][0] || '؟', tx + 40, y + 14); } } x.restore();
     x.strokeStyle = 'rgba(0,0,0,.09)'; x.lineWidth = 2; x.beginPath(); x.roundRect(tx, y - 40, 80, 80, 23); x.stroke();
     const name = nameOf(i.s); txt(name.length > 22 ? name.slice(0, 21) + '…' : name, P + 140, y + 14, 40, 600, '#0d0d0f'); txt(fmtDate(i.d), W - P - 32, y + 13, 36, 500, '#6e6e73', 'end');
   });

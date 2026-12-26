@@ -68,22 +68,22 @@ export function cleanData(raw: any): Data {
 }
 
 /* Sample data: fixed days of the current Jalali month, with a year of history behind them. */
-export function demoSubs(today: number, usd = DEFAULTS.usd): Sub[] {
+export function demoSubs(today: number, usd = DEFAULTS.usd, en = false): Sub[] {
   const t = d2j(today), ago = (n: number) => toISO(today - n);
   const mk = (svc: string, plan: number, day: number, o: Partial<Sub> & { back?: number } = {}) => {
     const c = CAT_BY_ID[svc], p = c.plans[plan], start = Cal.add(t.y, t.m, -(o.back ?? 12));
     return cleanSub({ id: 'demo-' + svc, svc, fa: c.fa, en: c.en, color: c.color, glyph: c.glyph, amount: p.price, cur: c.cur, cycle: p.cycle, cat: c.cat,
       base: c.cur === 'IRT' ? 'j' : 'g', anchor: toISO(Cal.jdn('j', start.y, start.m, Math.min(day, Cal.len('j', start.y, start.m)))),
-      pay: c.cur === 'IRT' ? 'بانک ملت' : 'ویزا مجازی', last4: c.cur === 'IRT' ? '4417' : '0932', auto: true, remind: [3], created: ago(420), lastUsed: ago(4), ...o })!;
+      pay: c.cur === 'IRT' ? en ? 'Bank Mellat' : 'بانک ملت' : en ? 'Virtual Visa' : 'ویزا مجازی', last4: c.cur === 'IRT' ? '4417' : '0932', auto: true, remind: [3], created: ago(420), lastUsed: ago(4), ...o })!;
   };
   const list = [
-    mk('rent', 0, 1, { auto: false, pay: 'بانک سامان', last4: '7781', remind: [3, 7], lastUsed: null }),
+    mk('rent', 0, 1, { auto: false, pay: en ? 'Saman Bank' : 'بانک سامان', last4: '7781', remind: [3, 7], lastUsed: null }),
     mk('building', 0, 3, { auto: false, created: ago(Math.min(420, t.d + 20)), lastUsed: null }),
     mk('filimo', 0, 4), mk('icloud', 1, 6, { base: 'g' }), mk('shatel', 0, 9),
     mk('spotify', 0, 12, { lastUsed: ago(0) }), mk('chatgpt', 1, 14, { lastUsed: ago(1) }),
     mk('snappplus', 0, 17), mk('telegram', 0, 17), mk('taaghche', 0, 17, { lastUsed: ago(83) }),
     mk('netflix', 1, 20, { history: [{ date: ago(24), old: 17.99, new: 19.99, cur: 'USD', oldCur: 'USD' }] }),
-    mk('loan', 0, 22, { auto: false, pay: 'بانک ملی', last4: '2290', lastUsed: null }),
+    mk('loan', 0, 22, { auto: false, pay: en ? 'Bank Melli' : 'بانک ملی', last4: '2290', lastUsed: null }),
     mk('digiplus', 0, 25), mk('notion', 0, 27, { lastUsed: ago(71) }),
     mk('gym', 1, 28, { auto: false }), mk('gapgpt', 1, 15, { pauses: [{ from: ago(34), to: null }] }),
     mk('domain', 0, 11, { back: 9 })
@@ -102,8 +102,8 @@ function initial(): Store {
     const raw = localStorage.getItem(KEY);
     if (raw) try { data = cleanData(JSON.parse(raw)); } catch { localStorage.setItem(KEY + '.damaged', raw); }   // unreadable, but not thrown away
   } catch { storageOK = false; }
-  const fresh = !data; data ??= { v: 1, subs: demoSubs(today), set: { ...DEFAULTS } };
-  const q = new URLSearchParams(location.search), en = q.get('lang') === 'en';
+  const q = new URLSearchParams(location.search), en = q.get('lang') === 'en', fresh = !data;
+  data ??= { v: 1, subs: demoSubs(today, DEFAULTS.usd, en), set: { ...DEFAULTS } };
   if (fresh && en) data.set = { ...data.set, lang: 'en', cal: 'g' };                               // coming from the English landing page
   if (PREVIEW) {
     data.set = { ...data.set, onboarded: true, lang: en ? 'en' : 'fa', cal: en ? 'g' : 'j', theme: q.get('theme') === 'dark' ? 'dark' : 'light' };
