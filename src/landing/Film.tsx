@@ -9,7 +9,7 @@ const file = (g: Record<string, unknown>, name: string) => g[`./media/${name}`] 
 /** A film as a local address. Safari only plays files served in pieces, which this host doesn't do, so the whole file is fetched first. */
 function useFilm(name: string, on: boolean) {
   const [src, set] = useState(''); useEffect(() => { if (!on) return; let url = '', gone = false; const stop = new AbortController();
-    fetch(file(all, name), { signal: stop.signal }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (gone) return; url = URL.createObjectURL(b); set(url); }).catch(() => {}); return () => { gone = true; stop.abort(); if (url) URL.revokeObjectURL(url); set(''); }; }, [name, on]); return src;
+    requestAnimationFrame(() => document.fonts.ready.then(() => { if (!gone) load(); })); const load = () => fetch(file(all, name), { signal: stop.signal }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (gone) return; url = URL.createObjectURL(b); set(url); }).catch(() => {}); return () => { gone = true; stop.abort(); if (url) URL.revokeObjectURL(url); set(''); }; }, [name, on]); return src;
 }
 /** True once the element has come near the screen; the second value says if it is on it now. */
 function useNear(ref: React.RefObject<Element | null>) {
