@@ -21,7 +21,7 @@ export function Landing() {
   useLayoutEffect(() => { const h = document.documentElement; h.lang = set.lang; h.dir = fa ? 'rtl' : 'ltr'; h.dataset.theme = dark ? 'dark' : 'light'; document.title = L('ماهی، همهٔ اشتراک‌هایت روی یک تقویم', 'Mahi. All your subscriptions on one calendar'); }, [set.lang, dark]);
   useEffect(() => {
     const m = () => setDark(mq.matches), i = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); }; mq.addEventListener('change', m); addEventListener('beforeinstallprompt', i);
-    fetch('./download/files.json').then(r => r.ok ? r.json() : null).then(setFiles, () => {}); return () => { mq.removeEventListener('change', m); removeEventListener('beforeinstallprompt', i); };
+    fetch('./download/files.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(setFiles, () => {}); return () => { mq.removeEventListener('change', m); removeEventListener('beforeinstallprompt', i); };
   }, []);
   const app = fa ? './app/' : './app/?lang=en', flip = () => useStore.setState(s => ({ set: { ...s.set, lang: fa ? 'en' : 'fa', cal: fa ? 'g' : 'j' } }));
   return <MotionConfig reducedMotion="user"><div className="min-h-dvh overflow-x-clip">
