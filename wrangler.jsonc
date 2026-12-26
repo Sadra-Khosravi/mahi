@@ -1,0 +1,6 @@
+{
+  // Cloudflare: a plain static site. `npm run build` makes ./dist, and this uploads it.
+  "name": "mahi",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" }
+}

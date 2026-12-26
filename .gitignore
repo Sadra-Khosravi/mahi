@@ -16,3 +16,4 @@ ios/App/App/public
 ios/DerivedData
 src-tauri/target
 src-tauri/gen
+.wrangler

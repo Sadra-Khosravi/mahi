@@ -1,0 +1,92 @@
+# Installers. Run it by hand from the Actions tab, or push a tag such as v1.0.1.
+# The version comes from package.json. When everything has built, the Windows and Android files go to
+# public/download on main, and Cloudflare puts them on the site.
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency: { group: release }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npx tauri build --bundles nsis
+      - run: cp src-tauri/target/release/bundle/nsis/*-setup.exe mahi-windows.exe
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: mahi-windows.exe, if-no-files-found: error }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.MAHI_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run sync
+      - name: Signing key
+        if: env.HAS_KEY == 'true'
+        run: |
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/mahi.keystore"
+          echo "MAHI_KEYSTORE=$RUNNER_TEMP/mahi.keystore" >> "$GITHUB_ENV"
+        env: { KEY: '${{ secrets.MAHI_KEYSTORE_BASE64 }}' }
+      - run: ./gradlew --no-daemon assembleRelease
+        working-directory: android
+        env: { MAHI_KEYSTORE_PASSWORD: '${{ secrets.MAHI_KEYSTORE_PASSWORD }}' }
+      - run: cp android/app/build/outputs/apk/release/app-release.apk mahi-android.apk
+      # Android refuses an update signed with a different key, so an APK without the real key never reaches the site.
+      - uses: actions/upload-artifact@v7
+        with: { name: "${{ env.HAS_KEY == 'true' && 'android' || 'android-test-only' }}", path: mahi-android.apk, if-no-files-found: error }
+
+  ios:
+    # An unsigned app: it proves the iPhone project builds. Installing on a phone needs an Apple developer account.
+    runs-on: macos-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build:native && npx cap sync ios
+      - run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+        working-directory: ios/App
+      - run: mkdir Payload && cp -R ios/App/build/Build/Products/Release-iphoneos/App.app Payload/ && zip -qr mahi-ios-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with: { name: ios-unsigned, path: mahi-ios-unsigned.ipa, if-no-files-found: error }
+
+  site:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/download-artifact@v7
+        with: { path: built }
+      - run: |
+          cp built/windows/mahi-windows.exe public/download/
+          [ -f built/android/mahi-android.apk ] && cp built/android/mahi-android.apk public/download/
+          node tools/downloads.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/download
+          git diff --cached --quiet || git commit -m "Installers for $(node -p "require('./package.json').version")"
+          git push

@@ -10,4 +10,4 @@ import { isDesktopApp, isFramed, isPhoneApp } from '../lib/platform';
 
 applyLook(); mountSprite(); if (!PREVIEW) { fontLoad(); if (S().set.onboarded) save(); }
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
-if (!PREVIEW && import.meta.env.PROD && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !isPhoneApp() && !isDesktopApp() && !isFramed()) navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {});
+if (!PREVIEW && import.meta.env.PROD && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !isPhoneApp() && !isDesktopApp() && !isFramed()) navigator.serviceWorker.register(new URL('../sw.js', location.href)).catch(() => {});

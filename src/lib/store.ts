@@ -98,10 +98,14 @@ export function demoSubs(today: number, usd = DEFAULTS.usd): Sub[] {
 
 function initial(): Store {
   const today = todayJDN(); let data: Data | null = null, storageOK = true;
-  if (!PREVIEW) try { const raw = localStorage.getItem(KEY); if (raw) data = cleanData(JSON.parse(raw)); } catch { storageOK = false; }
-  data ??= { v: 1, subs: demoSubs(today), set: { ...DEFAULTS } };
+  if (!PREVIEW) try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) try { data = cleanData(JSON.parse(raw)); } catch { localStorage.setItem(KEY + '.damaged', raw); }   // unreadable, but not thrown away
+  } catch { storageOK = false; }
+  const fresh = !data; data ??= { v: 1, subs: demoSubs(today), set: { ...DEFAULTS } };
+  const q = new URLSearchParams(location.search), en = q.get('lang') === 'en';
+  if (fresh && en) data.set = { ...data.set, lang: 'en', cal: 'g' };                               // coming from the English landing page
   if (PREVIEW) {
-    const q = new URLSearchParams(location.search), en = q.get('lang') === 'en';
     data.set = { ...data.set, onboarded: true, lang: en ? 'en' : 'fa', cal: en ? 'g' : 'j', theme: q.get('theme') === 'dark' ? 'dark' : 'light' };
   }
   const p = Cal.parts(today, data.set.cal);

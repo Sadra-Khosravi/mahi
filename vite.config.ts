@@ -1,8 +1,8 @@
-import { cpSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
+import { VitePWA } from 'vite-plugin-pwa';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 /* Three builds from one source:
@@ -13,11 +13,17 @@ export default defineConfig(({ mode }) => {
   const here = import.meta.dirname, web = !['native', 'single'].includes(mode), single = mode === 'single';
   return {
     root: web ? here : resolve(here, 'app'), base: './', publicDir: single ? false : resolve(here, 'public'),
-    plugins: [react(), tailwindcss(), single && viteSingleFile(), web && { name: 'app-icons', closeBundle() { if (existsSync('dist/sw.js')) cpSync('dist/sw.js', 'dist/app/sw.js'); } }],
+    plugins: [
+      react(), tailwindcss(),
+      single && viteSingleFile(), single && { name: 'no-links', enforce: 'pre' as const, transformIndexHtml: { order: 'pre' as const, handler: (h: string) => h.replace(/<link rel="(icon|apple-touch-icon|manifest)"[^>]*>\n?/g, '') } },
+      // Keeps the site and the app on the device after the first visit, so both open without a connection.
+      web && VitePWA({ injectRegister: false, manifest: false, registerType: 'autoUpdate', workbox: { globPatterns: ['**/*.{html,js,css,woff2,svg,png,webmanifest}'], globIgnores: ['download/**'], navigateFallback: null, cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true, ignoreURLParametersMatching: [/.*/], maximumFileSizeToCacheInBytes: 4e6 } })
+    ],
     build: {
       outDir: resolve(here, web ? 'dist' : `dist-${mode}`), emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 900,
       rollupOptions: web ? { input: { home: resolve(here, 'index.html'), app: resolve(here, 'app/index.html') } } : { input: resolve(here, 'app/index.html') }
     },
+    test: { environment: 'happy-dom', include: ['test/**/*.test.ts'], root: here },
     server: { port: 5173, strictPort: true }, clearScreen: false
   };
 });

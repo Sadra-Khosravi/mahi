@@ -59,7 +59,7 @@ export async function askNotify(): Promise<Permission> {
 export async function pop(title: string, body: string, tag: string) {
   if (isPhoneApp()) { const { LocalNotifications } = await import('@capacitor/local-notifications'); await LocalNotifications.schedule({ notifications: [{ id: 1, title, body }] }); return; }
   if (isDesktopApp()) { const { sendNotification } = await import('@tauri-apps/plugin-notification'); sendNotification({ title, body }); return; }
-  const o: NotificationOptions = { body, tag, icon: '/icon-192.png', lang: S().set.lang, dir: isFa() ? 'rtl' : 'ltr' };
+  const o: NotificationOptions = { body, tag, icon: new URL('../icon-192.png', location.href).href, lang: S().set.lang, dir: isFa() ? 'rtl' : 'ltr' };
   try { new Notification(title, o); } catch { (await navigator.serviceWorker?.getRegistration())?.showNotification(title, o); }   // Android browsers only allow the second way
 }
 let phoneTimer = 0;

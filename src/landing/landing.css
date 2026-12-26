@@ -1,0 +1,20 @@
+.phone { --k: .9; position: relative; width: calc(421px * var(--k)); height: calc(880px * var(--k)); }
+.phone > .body { position: absolute; top: 0; left: 0; width: 421px; height: 880px; transform: scale(var(--k)); transform-origin: 0 0; border-radius: 68px; padding: 14px; background: #0b0b0c; box-shadow: inset 0 0 0 3px #8d8f94, inset 0 0 0 4.500px #d9dadd, inset 0 0 0 6px #55575b, 0 60px 90px -40px light-dark(#0000005c, #000), 0 20px 40px -20px light-dark(#0000003b, #000); }
+.phone .screen { position: relative; width: 393px; height: 852px; overflow: hidden; border-radius: 55px; background: var(--bg); }
+.phone iframe { width: 393px; height: 852px; border: 0; display: block; }
+.phone .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 122px; height: 35px; margin-left: -61px; border-radius: 20px; background: #000; pointer-events: none; }
+.phone .island::after { content: ''; position: absolute; right: 11px; top: 11px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #2b3a63 0 18%, #0c1020 46%, #05060a 70%); }
+.phone .key { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #77797e, #cfd0d3); }
+@media (max-width: 480px) { .phone { --k: .76; } }
+
+.drift { display: flex; width: max-content; gap: 16px; animation: drift 90s linear infinite; }
+.drift.back { animation-direction: reverse; animation-duration: 110s; }
+.still .drift { animation-play-state: paused; }
+@keyframes drift { to { transform: translateX(-50%); } }
+
+.range { appearance: none; width: 100%; height: 34px; background: none; cursor: grab; direction: ltr; }
+.range:active { cursor: grabbing; }
+.range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--fill2); }
+.range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--fill2); }
+.range::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0000001f, 0 3px 10px #00000040; }
+.range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0000001f, 0 3px 10px #00000040; }

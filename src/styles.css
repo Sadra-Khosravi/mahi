@@ -42,8 +42,8 @@
   --warn: light-dark(#8a5200, #ffb84d);
   --dim: light-dark(#00000029, #00000094);
   --font: 'Mahi Own', 'IRANSansX', 'IRANSansXV', 'Vazirmatn', -apple-system, 'Segoe UI', sans-serif;
-  --top: env(safe-area-inset-top, 0px);
-  --bottom: env(safe-area-inset-bottom, 0px);
+  --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
