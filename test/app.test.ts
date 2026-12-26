@@ -55,6 +55,9 @@ test('pause, resume, cancel, delete', () => {
   A.resume(s.id); expect(statusOf(get(s.id))).toBe('active'); A.cancel(s.id); expect(statusOf(get(s.id))).toBe('cancelled'); undo(); expect(statusOf(get(s.id))).toBe('active');
   A.remove(s.id); expect(S().subs).toHaveLength(0); undo(); expect(S().subs).toHaveLength(1);
 });
+test('the back button closes one thing at a time', () => {
+  useStore.setState({ tab: 'ins', sheets: [{ name: 'alerts' }, { name: 'share' }] }); expect(A.goBack()).toBe(true); expect(S().sheets).toHaveLength(1); A.goBack(); expect(S().sheets).toHaveLength(0); expect(S().tab).toBe('ins'); A.goBack(); expect(S().tab).toBe('cal'); expect(A.goBack()).toBe(false);
+});
 test('months turn, and stop at the ends of the calendar', () => {
   const m = S().m; A.step(1); expect(S().m).toBe(m % 12 + 1); A.step(-1); expect(S().m).toBe(m); useStore.setState({ y: 1600, m: 12 }); A.step(1); expect([S().y, S().m]).toEqual([1600, 12]);
 });

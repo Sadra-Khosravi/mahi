@@ -24,7 +24,7 @@ const titleOf = (s: Sheet): string => ({ sub: '', form: s.name === 'form' ? s.dr
 export function SheetHost() {
   const { sheets } = useStore(), open = sheets.length > 0, [last, keep] = useState(sheets); if (open && sheets !== last) keep(sheets);
   const stack = open ? sheets : last, top = stack.at(-1), depth = useRef(stack.length), [foot, setFoot] = useState<HTMLDivElement | null>(null), forward = stack.length >= depth.current, k = (isFa() ? -1 : 1) * (forward ? 1 : -1); depth.current = stack.length;
-  return <Drawer.Root open={open} onOpenChange={o => { if (!o) closeSheets(); }} shouldScaleBackground setBackgroundColorOnScale={false} repositionInputs={false}>
+  return <Drawer.Root open={open} onOpenChange={o => { if (!o) closeSheets(); }} shouldScaleBackground={innerWidth < 640} setBackgroundColorOnScale={false} repositionInputs={false}>
     <Drawer.Portal><Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--dim)]" />
       <Drawer.Content aria-describedby={undefined} onOpenAutoFocus={e => { e.preventDefault(); (e.target as HTMLElement).focus?.({ preventScroll: true }); }} onPointerDownOutside={e => { if ((e.target as Element).closest?.('[data-sonner-toaster]')) e.preventDefault(); }} onInteractOutside={e => { if ((e.target as Element).closest?.('[data-sonner-toaster],.menu')) e.preventDefault(); }}
         className={cn('fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(92dvh,860px)] max-w-[480px] flex-col rounded-t-[30px] bg-card shadow-[0_-12px_50px_#0000002e] outline-none sm:bottom-5 sm:rounded-b-[30px]')}>

@@ -1,1 +1,11 @@
-null
+{
+  "version": "1.0.0",
+  "windows": {
+    "url": "./download/mahi-windows.exe",
+    "mb": 2.1
+  },
+  "android": {
+    "url": "./download/mahi-android.apk",
+    "mb": 1.5
+  }
+}

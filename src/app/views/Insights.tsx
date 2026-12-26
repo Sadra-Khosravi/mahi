@@ -18,8 +18,8 @@ export function InsightsView() {
   const stat = (t: string, v: number, x?: string) => <div className="rounded-[20px] bg-fill p-4"><p className="text-[13.500px] text-mute">{t}</p><p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-[20px] font-bold tight">{v < 1e8 ? <Rolling text={nf(Math.round(v))} /> : <span className="num">{short(v)}</span>}<small className="text-[12px] font-medium text-mute">{TOM()}</small></p>{x && <p className="truncate text-[12.500px] text-mute">{x}</p>}</div>;
   return <div className="px-5"><h1 className="pt-2 text-[32px] font-bold tight">{L('تحلیل', 'Insights')}</h1>
     <Segment className="mt-3 w-full" value={set.scope} onChange={scope => setSettings({ scope })} label={L('محدوده', 'Scope')} options={[['subs', L('بدون اجاره و قسط', 'Without housing')], ['all', L('همهٔ هزینه‌ها', 'Everything')]]} />
-    <div className="mt-4 grid grid-cols-2 gap-3">{stat(L('میانگین هر ماه', 'Average month'), mon)}{stat(L('پیش‌بینی یک سال', 'Yearly projection'), mon * 12)}{stat(L('هر روز', 'Per day'), mon * 12 / 365)}{big ? stat(L('سنگین‌ترین پیش رو', 'Biggest one ahead'), big.t, nameOf(big.s) + L('، ', ', ') + rel(big.d)) : stat(L('مانده تا آخر ماه', 'Left this month'), 0)}</div>
-    <Budget /><Where l={l} mon={mon} /><Year /><Dust /><WhatIf /></div>;
+    <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{stat(L('میانگین هر ماه', 'Average month'), mon)}{stat(L('پیش‌بینی یک سال', 'Yearly projection'), mon * 12)}{stat(L('هر روز', 'Per day'), mon * 12 / 365)}{big ? stat(L('سنگین‌ترین پیش رو', 'Biggest one ahead'), big.t, nameOf(big.s) + L('، ', ', ') + rel(big.d)) : stat(L('مانده تا آخر ماه', 'Left this month'), 0)}</div>
+    <div className="lg:columns-2 lg:gap-3 lg:pt-3 [&>*]:break-inside-avoid lg:[&>*]:mt-0 lg:[&>*]:mb-3"><Budget /><Where l={l} mon={mon} /><Year /><Dust /><WhatIf /></div></div>;
 }
 
 function Budget() {

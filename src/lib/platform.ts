@@ -20,6 +20,19 @@ export async function haptic(kind: 'tick' | 'tap' | 'success' = 'tap') {
   } else if (matchMedia('(pointer:coarse)').matches) try { navigator.vibrate?.(kind === 'success' ? [12, 40, 18] : kind === 'tick' ? 6 : 11); } catch { /* not allowed before the first tap */ }
 }
 
+/* ── The back button. In the Android app it comes from the system, in Chrome from CloseWatcher. ── */
+export function onBack(back: () => boolean) {
+  if (!isPhoneApp()) return () => {};
+  let off = () => {}, gone = false;
+  import('@capacitor/app').then(({ App }) => App.addListener('backButton', () => { if (!back()) App.minimizeApp(); })).then(h => { if (gone) h.remove(); else off = () => { h.remove(); }; });
+  return () => { gone = true; off(); };
+}
+export function closeByBack(close: () => void) {
+  const Watcher = (window as { CloseWatcher?: new () => EventTarget & { destroy(): void } }).CloseWatcher;
+  if (!Watcher || isPhoneApp()) return () => {};
+  const w = new Watcher(); w.addEventListener('close', close); return () => w.destroy();
+}
+
 /* ── Saving a file. Returns false when the person backs out. ── */
 let host: Host | null = null;
 if (typeof window !== 'undefined') window.claude?.use?.('downloads').then(h => { host = h; }, () => {});

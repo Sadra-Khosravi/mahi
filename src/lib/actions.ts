@@ -25,6 +25,13 @@ export const closeSheets = () => {
   setUI({ sheets: [] });
 };
 
+/** The back button of a phone: one step out of whatever is open. Returns false when there is nothing left to close. */
+export function goBack(): boolean {
+  const s = S();
+  if (s.bubble) setUI({ bubble: null }); else if (s.sheets.length > 1) backSheet(); else if (s.sheets.length) closeSheets(); else if (s.tab !== 'cal') setUI({ tab: 'cal' }); else return false;
+  return true;
+}
+
 /* ── One renewal ── */
 export function pay(id: string, d: number) {
   const s = S().subs.find(x => x.id === id); if (!s) return; const k = toISO(d), i = item(s, d), was = i.st === 'done'; haptic(was ? 'tap' : 'success');

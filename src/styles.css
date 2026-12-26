@@ -32,13 +32,13 @@
   --fill: light-dark(#f4f4f6, #1c1c1e);
   --fill2: light-dark(#e9e9ed, #2f2f32);
   --ink: light-dark(#0d0d0f, #f5f5f7);
-  --mute: light-dark(#6a6a70, #9d9da4);
+  --mute: light-dark(#66666c, #9d9da4);
   --faint: light-dark(#c3c3c8, #4d4d52);
   --line: light-dark(#0000001a, #ffffff1f);
   --key: light-dark(#0d0d0f, #fff);
   --onkey: light-dark(#fff, #0d0d0f);
   --good: light-dark(#117a45, #3ecb82);
-  --bad: light-dark(#c81e2c, #ff7069);
+  --bad: light-dark(#c81e2c, #ff817b);
   --warn: light-dark(#8a5200, #ffb84d);
   --dim: light-dark(#00000029, #00000094);
   --font: 'Mahi Own', 'IRANSansX', 'IRANSansXV', 'Vazirmatn', -apple-system, 'Segoe UI', sans-serif;
@@ -111,7 +111,8 @@
 
 /* ── Vaul, toasts, menus ── */
 [data-vaul-drawer-wrapper] { background: var(--bg); min-height: 100%; }
-body:has([data-vaul-drawer][data-state='open']) { background: #000 !important; }
+@media (width < 640px) { body:has([data-vaul-drawer][data-state='open']) { background: #000 !important; } }
+@media (width >= 640px) { [data-vaul-drawer]::after { display: none !important; } }
 [data-sonner-toaster] { pointer-events: auto !important; font-family: var(--font) !important; }
 [data-sonner-toast] { direction: inherit; }
 .menu { min-width: 224px; padding: 6px; border-radius: 18px; background: light-dark(#fff, #2a2a2d); box-shadow: 0 0 0 .5px var(--line), 0 18px 50px -8px #0000004d; transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin)); z-index: 60; }

@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -16,6 +17,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(), tailwindcss(),
       single && viteSingleFile(), single && { name: 'no-links', enforce: 'pre' as const, transformIndexHtml: { order: 'pre' as const, handler: (h: string) => h.replace(/<link rel="(icon|apple-touch-icon|manifest)"[^>]*>\n?/g, '') } },
+      // The apps don't need what is only for the website, least of all the installers themselves.
+      mode === 'native' && { name: 'site-only', closeBundle() { for (const f of ['download', '_headers', '404.html']) rmSync(resolve(here, 'dist-native', f), { recursive: true, force: true }); } },
       // Keeps the site and the app on the device after the first visit, so both open without a connection.
       web && VitePWA({ injectRegister: false, manifest: false, registerType: 'autoUpdate', workbox: { globPatterns: ['**/*.{html,js,css,woff2,svg,png,webmanifest}'], globIgnores: ['download/**'], navigateFallback: null, cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true, ignoreURLParametersMatching: [/.*/], maximumFileSizeToCacheInBytes: 4e6 } })
     ],
